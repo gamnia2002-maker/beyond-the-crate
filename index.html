@@ -15,13 +15,15 @@
     <div id="viewport" aria-label="可旋轉的包裝與設備三維模型" data-i18n-aria-label="viewport"></div>
     <div class="vignette" aria-hidden="true"></div>
     <header class="masthead">
-      <div class="identity"><span class="brand-icon" aria-hidden="true">◇</span><div><h1>BEYOND THE CRATE <span data-i18n="subtitle">高科技設備到貨檢查互動指南</span></h1><p data-i18n="tagline">看見損害・理解風險・保存證據</p><p class="english">See the Damage. Understand the Risk. Preserve the Evidence.</p></div></div>
-      <div class="language-switch segmented" role="group" aria-label="語言" data-i18n-aria-label="language"><button type="button" data-lang="zh" aria-label="中文" data-i18n-aria-label="zhOption" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-lang="en" aria-label="英文" data-i18n-aria-label="enOption" aria-pressed="false">EN</button></div>
+      <div class="identity"><span class="brand-icon" aria-hidden="true">◇</span><div><h1><span class="site-name">BEYOND THE CRATE</span> <span data-testid="subtitle" data-i18n="subtitle">高科技設備到貨檢查互動指南</span></h1><p data-i18n="tagline">看見損害・理解風險・保存證據</p><p class="english">See the Damage. Understand the Risk. Preserve the Evidence.</p></div></div>
+      <div class="language-switch segmented" data-testid="lang-toggle" role="group" aria-label="語言" data-i18n-aria-label="language"><button type="button" data-lang="zh" aria-label="中文" data-i18n-aria-label="zhOption" aria-pressed="true">中</button><span aria-hidden="true">/</span><button type="button" data-lang="en" aria-label="英文" data-i18n-aria-label="enOption" aria-pressed="false">EN</button></div>
       <nav class="toolbar" aria-label="檢查工具" data-i18n-aria-label="tools">
         <button id="list-button"><span aria-hidden="true">☷</span> <span data-i18n="list">熱點清單</span></button>
         <button id="xray-button" aria-pressed="false"><span aria-hidden="true">▧</span> <span data-i18n="xray">透視模式</span></button>
         <button id="scenario-button"><span aria-hidden="true">↗</span> <span class="desktop-label" data-i18n="scenario">事故劇本</span><span class="mobile-label" data-i18n="scenario">事故劇本</span></button>
         <button id="guide-button"><span aria-hidden="true">ⓘ</span> <span class="desktop-label" data-i18n="guide">到貨檢查重點</span><span class="mobile-label" data-i18n="guideShort">檢查重點</span></button>
+        <button id="quiz-open" type="button" data-testid="quiz-open" data-i18n="openQuiz"></button>
+        <button id="pod-open" type="button" data-testid="pod-open" data-i18n="openPod"></button>
       </nav>
     </header>
     <div id="marker-layer" aria-label="損傷熱點" data-i18n-aria-label="markers"><svg id="scenario-leaders" aria-hidden="true"></svg></div>
@@ -40,15 +42,100 @@
     </section>
     <aside id="info-panel" class="info-panel glass" hidden aria-label="熱點詳細說明" data-i18n-aria-label="panel">
       <div class="sheet-handle"><button id="collapse-panel" aria-label="收合或展開內容" data-i18n-aria-label="collapse"><span></span></button></div>
-      <div class="panel-heading"><div><span id="hotspot-id" class="eyebrow accent"></span><span id="severity" class="status-tag" data-i18n="exception">檢查異常</span></div><button id="close-panel" class="icon-button" aria-label="關閉熱點說明" data-i18n-aria-label="closePanel">×</button></div>
+      <div class="panel-heading"><div><span id="hotspot-id" class="eyebrow accent"></span><span id="severity" class="status-tag" data-i18n="exception">檢查異常</span></div><button id="close-panel" class="icon-button" aria-label="關閉熱點說明" data-i18n-aria-label="closeHotspot">×</button></div>
       <div class="panel-scroll" id="panel-scroll"><h2 id="hotspot-title"></h2><p id="hotspot-english" class="english"></p><div class="state-control"><span data-i18n="comparison">外觀比較</span><div class="segmented"><button id="normal-state" aria-pressed="false" data-i18n="normal">正常</button><button id="damaged-state" aria-pressed="true" data-i18n="damaged">受損</button></div></div><div id="hotspot-content"></div><div id="related-hotspots"></div><p class="disclaimer" data-i18n="smallDisclaimer">教學示意，實際以原廠包裝規範與允收標準為準。</p></div>
     </aside>
     <div id="modal" class="modal" hidden><section class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><p class="eyebrow accent" id="modal-kicker"></p><h2 id="modal-title"></h2></div><button id="close-modal" class="icon-button" aria-label="關閉" data-i18n-aria-label="close">×</button></div><div id="modal-content" class="modal-content"></div></section></div>
+    <div id="quiz-overlay" class="modal tool-overlay" hidden>
+      <section class="modal-card glass" role="dialog" aria-labelledby="quiz-title" data-testid="quiz-panel">
+        <div class="modal-heading">
+          <h2 id="quiz-title" data-copy="quizTitle"></h2>
+          <button class="icon-button" data-tool-close data-i18n-aria-label="closePanel" type="button">×</button>
+        </div>
+        <div class="modal-content tool-content">
+          <div id="quiz-intro">
+            <p data-copy="quizDescription"></p>
+            <button id="quiz-start" class="primary-button" data-copy="quizStart" type="button"></button>
+          </div>
+          <div id="quiz-round" hidden>
+            <p id="quiz-progress" class="eyebrow accent"></p>
+            <h3 id="quiz-question" data-testid="quiz-question" tabindex="-1"></h3>
+            <div id="quiz-options" class="quiz-options"></div>
+            <section id="quiz-feedback" class="quiz-feedback" aria-live="polite" hidden>
+              <h4 id="quiz-verdict"></h4>
+              <p><strong data-copy="quizCorrectAnswer"></strong> <span id="quiz-answer"></span></p>
+              <h4 data-copy="quizExplanation"></h4>
+              <p id="quiz-explain" data-testid="quiz-explain"></p>
+            </section>
+            <button id="quiz-next" class="primary-button" data-testid="quiz-next" type="button" disabled></button>
+          </div>
+          <section id="quiz-result" data-testid="quiz-result" hidden>
+            <h3 id="quiz-result-title" data-copy="quizResultTitle" tabindex="-1"></h3>
+            <p id="quiz-score" class="score" data-testid="quiz-score"></p>
+            <p id="quiz-correct-count"></p>
+            <h4 id="quiz-tier"></h4>
+            <p id="quiz-tier-description"></p>
+            <p id="quiz-disclaimer" class="disclaimer"></p>
+            <button id="quiz-retry" class="primary-button" data-testid="quiz-retry" data-copy="quizRetry" type="button"></button>
+          </section>
+          <button class="tool-exit" data-i18n-title="backToScene" data-tool-close data-copy="quizExit" type="button"></button>
+        </div>
+      </section>
+    </div>
+    <div id="pod-overlay" class="modal tool-overlay" hidden>
+      <section class="modal-card glass pod-card" role="dialog" aria-labelledby="pod-title" data-testid="pod-panel">
+        <div class="modal-heading">
+          <h2 id="pod-title" data-copy="podTitle"></h2>
+          <button class="icon-button" data-tool-close data-i18n-aria-label="closePanel" type="button">×</button>
+        </div>
+        <div class="modal-content tool-content">
+          <p data-copy="podDescription"></p>
+          <form id="pod-form" autocomplete="off">
+            <div class="pod-fields">
+              <label><span data-copy="podDateTimeLabel"></span><input id="pod-datetime" type="text" data-placeholder="podDateTimePlaceholder" required></label>
+              <label><span data-copy="podCrateLabel"></span><input id="pod-crate" type="text" data-placeholder="podCratePlaceholder" required></label>
+            </div>
+            <fieldset class="pod-observations">
+              <legend data-copy="podSelectLabel"></legend>
+              <p class="supporting-note" data-copy="podObservationNotice"></p>
+              <div id="pod-items" class="pod-groups"></div>
+            </fieldset>
+            <label><span data-copy="podDetailsLabel"></span><textarea id="pod-details" rows="2" data-placeholder="podDetailsPlaceholder"></textarea></label>
+            <button data-copy="podReset" type="reset"></button>
+          </form>
+          <h3 data-copy="podPreview"></h3>
+          <div id="pod-validation" class="pod-validation" aria-live="polite">
+            <p id="pod-empty" data-testid="pod-empty"></p>
+            <p id="pod-missing-datetime"></p>
+            <p id="pod-missing-crate"></p>
+          </div>
+          <div class="pod-previews">
+            <div>
+              <label for="pod-output-zh" data-copy="podOutputZh"></label>
+              <textarea id="pod-output-zh" data-testid="pod-output" lang="zh-Hant-TW" rows="6" readonly></textarea>
+              <button id="pod-copy-zh" class="primary-button" data-testid="pod-copy" data-copy="podCopy" type="button" disabled></button>
+            </div>
+            <div>
+              <label for="pod-output-en" data-copy="podOutputEn"></label>
+              <textarea id="pod-output-en" data-testid="pod-output" lang="en" rows="6" readonly></textarea>
+              <button id="pod-copy-en" class="primary-button" data-testid="pod-copy" data-copy="podCopy" type="button" disabled></button>
+            </div>
+          </div>
+          <p id="pod-toast" data-testid="pod-toast" role="status" hidden></p>
+          <p class="supporting-note" data-copy="podNotificationReminder"></p>
+          <p class="disclaimer" data-testid="pod-disclaimer" data-copy="podDisclaimer"></p>
+          <button class="tool-exit" data-i18n-title="backToScene" data-tool-close data-copy="podExit" type="button"></button>
+        </div>
+      </section>
+    </div>
     <section id="scenario-panel" class="scenario-panel glass" hidden aria-label="事故劇本" data-i18n-aria-label="scenario"><div class="scenario-heading"><span class="eyebrow accent" data-i18n="scenarioHeading">事故劇本：堆高機穿刺</span><button id="exit-scenario" class="icon-button" aria-label="離開事故劇本" data-i18n-aria-label="exitScenario">×</button></div><div id="scenario-chain" class="scenario-chain"></div><h2 id="scenario-title"></h2><p id="scenario-caption"></p><div class="scenario-controls"><button id="scenario-prev" data-i18n="prev">上一步</button><button id="scenario-play" aria-pressed="false" data-i18n="play">自動播放</button><button id="scenario-next" data-i18n="next">下一步</button></div></section>
     <div id="intro-controls" hidden><span data-i18n="intro">從包裝，讀出運送的線索</span><button id="skip-intro"><span data-i18n="skip">略過</span> <span aria-hidden="true">↗</span></button></div>
     <div id="loading"><div class="loading-mark">◇</div><p class="eyebrow accent" data-i18n="loadingGuide">互動到貨檢查指南</p><h2>BEYOND THE CRATE</h2><p data-i18n="tagline">看見損害・理解風險・保存證據</p><div class="loading-track"><span></span></div><p id="loading-status" data-i18n="loading">正在建立包裝與設備模型</p></div>
-    <p id="bottom-disclaimer" data-i18n="bottomDisclaimer">本頁內容僅供教育與一般參考，不構成保險、法律或理賠專業意見；實際保險責任以保單條款及個案事實認定為準。畫面中之數值與情境均為示範。</p>
-    <footer class="credit">Gary Chen</footer>
+    <footer id="scene-footer">
+      <p class="simulation-disclaimer" data-i18n="simulationDisclaimer"></p>
+      <p id="bottom-disclaimer" data-testid="bottom-disclaimer" data-i18n="bottomDisclaimer">本頁內容僅供教育與一般參考，不構成保險、法律或理賠專業意見；實際保險責任以保單條款及個案事實認定為準。畫面中之數值與情境均為示範。</p>
+      <p class="credit" data-testid="credit" data-i18n="authorCredit">Gary Chen</p>
+    </footer>
   </main>
   <script type="module" src="./main.js"></script>
 </body>

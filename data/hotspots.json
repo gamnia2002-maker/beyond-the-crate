@@ -389,7 +389,7 @@
   {
     "id": "B01",
     "stage": 2,
-    "titleZh": "ShockWatch 變紅",
+    "titleZh": "衝擊指示器變紅",
     "titleEn": "Triggered impact indicator",
     "part": "impactIndicator",
     "position": [
@@ -428,7 +428,7 @@
   {
     "id": "B02",
     "stage": 2,
-    "titleZh": "TiltWatch 變紅",
+    "titleZh": "傾倒指示器變紅",
     "titleEn": "Triggered tilt indicator",
     "part": "tiltIndicator",
     "position": [

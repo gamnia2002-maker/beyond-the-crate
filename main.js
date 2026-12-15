@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
+import { createQuiz } from './js/quiz.js';
+import { createPod } from './js/pod.js';
 import { buildWorld } from './js/scene.js';
 import { t, getLang, setLanguage, applyStaticText } from './js/i18n.js';
 
@@ -28,6 +30,7 @@ const scene = new THREE.Scene();scene.background = new THREE.Color('#18232d');sc
 const camera = new THREE.PerspectiveCamera(mobile?43:39,innerWidth/innerHeight,.08,100);
 let renderer,world,hotspots,hotspotsEn,byId,markers=[],cameraTween=null,layerTween=null,introStart=0,frame=0,autoTime=0;
 const clock = new THREE.Clock();
+let quiz, pod, quizData, activeTool = null;
 try {
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));renderer.setSize(innerWidth,innerHeight);
@@ -39,18 +42,21 @@ try {
 }
 const controls = new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=!phone;controls.minDistance=2.0;controls.maxDistance=mobile?24:16;controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI/2-.065;controls.target.set(0,1.25,0);
+let controlsChanged = false;
+controls.addEventListener('change', () => { controlsChanged = true; });
 controls.addEventListener('start',()=>{cameraTween=null;if(state.intro)skipIntro();});
 
 // Fit against actual UI bounds, including Safari safe areas and the current sheet height.
 function syncLayout() {
   const dockHeight=$('stage-dock')?.getBoundingClientRect().height||128;
+  document.documentElement.style.setProperty('--footer-space',`${Math.ceil($('scene-footer').getBoundingClientRect().height) + 8}px`);
   document.documentElement.style.setProperty('--dock-height',`${dockHeight}px`);
-  const toolbarBottom=$('guide-button').getBoundingClientRect().bottom;
+  const toolbarBottom=$('pod-open').parentNode.getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--toolbar-bottom',`${toolbarBottom}px`);
 }
 function frameRegion() {
   const width=innerWidth,height=innerHeight;
-  const toolbarBottom=$('guide-button').getBoundingClientRect().bottom;
+  const toolbarBottom=$('pod-open').parentNode.getBoundingClientRect().bottom;
   if(state.scenario>=0)return {left:mobile?26:64,right:width-(mobile?26:64),top:Math.max(mobile?170:155,toolbarBottom+20),bottom:$('scenario-panel').getBoundingClientRect().top-24};
   if(state.selected){
     if(mobile)return {left:24,right:width-24,top:toolbarBottom+18,bottom:$('info-panel').getBoundingClientRect().top-18};
@@ -182,6 +188,8 @@ function updateHotspotText() {
     else section.querySelector('p').textContent=copy[field];
   });
   $('related-hotspots').querySelectorAll('[data-hotspot]').forEach(b=>b.textContent=`${b.dataset.hotspot} ${hotspotTitle(byId[b.dataset.hotspot])}`);
+  const note = $('hotspot-content').querySelector('.simulation-note');
+  if (note) note.textContent = `${t('fictionalData')} · ${quizData.simulationNotes[h.id][getLang()]}`;
   updateStateToggle();
 }
 function updateScenarioText() {
@@ -213,6 +221,7 @@ function setLang(lang) {
   if(world){
     updateStageText();updateHotspotText();updateScenarioText();updateModalText();
     markers.forEach(({h,button},i)=>button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`));
+    quiz.render();pod.render();
     world.refreshLanguage();syncLayout();render();
   }
   return getLang();
@@ -246,10 +255,10 @@ function openHotspot(id,instant=true) {
     else{const p=document.createElement('p');p.textContent=copy[field];section.appendChild(p);}$('hotspot-content').appendChild(section);
   }
   if(id==='B05'){
-    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<p class="graph-label" data-i18n="graphLabel"></p><svg class="graph" viewBox="0 0 300 100" role="img" data-i18n-aria-label="graphAria"><path d="M0 75H300M0 50H300M0 25H300" stroke="#344450" stroke-width=".6"/><path d="M0 77L25 75L40 77L70 75L95 77L112 72L120 80L128 15L136 88L145 56L154 79L170 74L195 76L230 74L270 77L300 75" stroke="#ff8a1f" stroke-width="2" fill="none"/><text x="142" y="22" fill="#e7a179" font-size="12">12.4 g</text></svg><small data-i18n="graphNote"></small>';$('hotspot-content').prepend(sim);
+    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<p class="graph-label" data-i18n="graphLabel"></p><svg class="graph" viewBox="0 0 300 100" role="img" data-i18n-aria-label="graphAria"><path d="M0 75H300M0 50H300M0 25H300" stroke="#344450" stroke-width=".6"/><path d="M0 77L25 75L40 77L70 75L95 77L112 72L120 80L128 15L136 88L145 56L154 79L170 74L195 76L230 74L270 77L300 75" stroke="#ff8a1f" stroke-width="2" fill="none"/><text x="142" y="22" fill="#e7a179" font-size="12">12.4 g</text></svg><small data-i18n="graphNote"></small><p class="simulation-note"></p>';$('hotspot-content').prepend(sim);
   }
   if(id==='E04'){
-    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<label for="humidity-slider"><span data-i18n="humidity"></span> <output id="humidity-value">45%</output></label><div class="hic-swatch" id="hic-swatches"></div><input id="humidity-slider" type="range" min="0" max="80" value="45" step="1" data-i18n-aria-label="humidityAria"><small data-i18n="humidityNote"></small>';$('hotspot-content').prepend(sim);
+    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<label for="humidity-slider"><span data-i18n="humidity"></span> <output id="humidity-value">45%</output></label><div class="hic-swatch" id="hic-swatches"></div><input id="humidity-slider" type="range" min="0" max="80" value="45" step="1" data-i18n-aria-label="humidityAria"><small data-i18n="humidityNote"></small><p class="simulation-note"></p>';$('hotspot-content').prepend(sim);
     for(let i=10;i<=60;i+=10){const s=document.createElement('span');s.textContent=`${i}%`;$('hic-swatches').appendChild(s);}
     const update=()=>{const value=Number($('humidity-slider').value);$('humidity-value').textContent=`${value}%`;world.setHumidity(value);$('hic-swatches').querySelectorAll('span').forEach((s,i)=>{const t=THREE.MathUtils.clamp((value-(i+1)*10+7)/14,0,1);s.style.backgroundColor=`#${new THREE.Color('#6589c8').lerp(new THREE.Color('#d897af'),t).getHexString()}`;});render();};$('humidity-slider').addEventListener('input',()=>{if(state.damaged.E04===false)setDamaged('E04',true);update();});update();
   }
@@ -270,6 +279,8 @@ function showModal(kind) {
   } else {
     const lead=document.createElement('p');lead.className='guide-lead';lead.textContent=t('guideLead');$('modal-content').appendChild(lead);
     const tips=t('guideTips');tips.forEach(([title,text],i)=>{const div=document.createElement('section');div.className='guide-item';const number=document.createElement('span');number.textContent=`0${i+1}`;const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=text;content.append(h,p);div.append(number,content);$('modal-content').appendChild(div);});
+    const label=document.createElement('h3');label.className='eyebrow accent guide-disclaimer-heading';label.dataset.i18n='educationalOnly';label.textContent=t('educationalOnly');$('modal-content').appendChild(label);
+    const disclaimer=document.createElement('p');disclaimer.className='disclaimer';disclaimer.dataset.i18n='simulationDisclaimer';disclaimer.textContent=t('simulationDisclaimer');$('modal-content').appendChild(disclaimer);
     const p=document.createElement('p');p.className='disclaimer';p.dataset.i18n='smallDisclaimer';p.textContent=t('smallDisclaimer');$('modal-content').appendChild(p);
   }
   $('modal-content').scrollTop=0;$('close-modal').focus({preventScroll:true});
@@ -321,6 +332,7 @@ function updateMarkers() {
 function render(){if(!world||!renderer)return;world.setScreenContext(state.stage,state.all,state.selected);world.updateHighlight();updateMarkers();renderer.render(scene,camera);}
 function tick() {
   requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05),now=performance.now();frame++;
+  const animating = cameraTween || layerTween || state.intro || state.playing;
   if(cameraTween){const t=Math.min(1,(now-cameraTween.start)/cameraTween.duration),e=ease(t);camera.position.lerpVectors(cameraTween.from,cameraTween.to,e);controls.target.lerpVectors(cameraTween.targetFrom,cameraTween.targetTo,e);if(t===1)cameraTween=null;}
   if(layerTween){const t=Math.min(1,(now-layerTween.start)/layerTween.duration),e=ease(t);for(const [name,p] of Object.entries(layerTween.to)){const g=world.layers[name],from=layerTween.from[name];g.position.lerpVectors(from.position,p.position,e);g.scale.lerpVectors(from.scale,p.scale,e);if(t===1)g.visible=p.visible;}if(t===1)layerTween=null;}
   if(state.intro){const elapsed=(now-introStart)/1000;
@@ -332,8 +344,26 @@ function tick() {
     }
   }
   if(state.playing&&state.scenario>=0){autoTime+=dt;if(state.scenario===0)world.tine.position.x=THREE.MathUtils.lerp(-2.55,-1.52,Math.min(1,autoTime/2));if(autoTime>3.8){const next=state.scenario<5?state.scenario+1:0;setScenario(next);state.playing=true;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}}
-  controls.update();render();
+  controls.update();
+  if (controlsChanged || animating) render();
+  controlsChanged = false;
 }
+function showTool(kind, open) {
+  if (!open && activeTool !== kind) return;
+  if (activeTool) $(`${activeTool}-overlay`).hidden = true;
+  activeTool = open ? kind : null;
+  document.body.classList.toggle('tool-open', open);
+  document.querySelectorAll('.toolbar, .scene-tools, #intro-controls, #stage-dock, #marker-layer, #info-panel, #scenario-panel').forEach(element => {
+    element.inert = open;
+  });
+  if (open) {
+    showModal(null);
+    const overlay = $(`${kind}-overlay`);
+    overlay.hidden = false;
+    overlay.querySelector('[data-tool-close]').focus({ preventScroll: true });
+  } else $(`${kind}-open`).focus({ preventScroll: true });
+}
+
 function bindUI(){
   document.querySelectorAll('[data-lang]').forEach(button=>button.addEventListener('click',()=>setLang(button.dataset.lang)));
   stageNames.forEach((name,i)=>{const b=document.createElement('button');b.className='stage-step';b.setAttribute('aria-label',`${i+1} ${name}`);const n=document.createElement('span');n.className='step-number';n.textContent=i+1;const label=document.createElement('span');label.textContent=name;b.append(n,label);b.addEventListener('click',()=>setStage(i+1,false));$('stage-steps').appendChild(b);});
@@ -344,17 +374,34 @@ function bindUI(){
   $('normal-state').addEventListener('click',()=>setDamaged(state.selected,false));$('damaged-state').addEventListener('click',()=>setDamaged(state.selected,true));
   $('collapse-panel').addEventListener('click',()=>{$('info-panel').classList.toggle('collapsed');cameraOffset();render();});
   $('scenario-button').addEventListener('click',()=>{setScenario(0);if(!reduced){state.playing=true;autoTime=0;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}});$('exit-scenario').addEventListener('click',()=>exitScenario());$('scenario-prev').addEventListener('click',()=>setScenario(state.scenario-1));$('scenario-next').addEventListener('click',()=>setScenario(state.scenario+1));$('scenario-play').addEventListener('click',()=>{state.playing=!state.playing;autoTime=0;$('scenario-play').textContent=t(state.playing?'pause':'play');$('scenario-play').setAttribute('aria-pressed',String(state.playing));});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.modal)showModal(null);else if(state.scenario>=0)exitScenario();else closePanel();}});
+  for (const kind of ['quiz', 'pod']) {
+    const overlay = $(`${kind}-overlay`);
+    $(`${kind}-open`).addEventListener('click', () => showTool(kind, true));
+    overlay.querySelectorAll('[data-tool-close]').forEach(button => {
+      button.addEventListener('click', () => showTool(kind, false));
+    });
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) showTool(kind, false);
+    });
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activeTool)showTool(activeTool,false);else if(state.modal)showModal(null);else if(state.scenario>=0)exitScenario();else closePanel();}});
   // Keyboard focus stays inside the modal; all model controls remain available after closing it.
   $('modal').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const buttons=[...$('modal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 }
 window.addEventListener('resize',()=>{mobile=matchMedia('(max-width: 700px)').matches;camera.aspect=innerWidth/innerHeight;camera.fov=mobile?43:39;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));controls.enablePan=!phone;if(world){if(state.scenario>=0)moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);else{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],true,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());}}});
 async function start(){
-  const responses=await Promise.all([fetch('./data/hotspots.json'),fetch('./data/hotspots.en.json')]);if(responses.some(response=>!response.ok))throw new Error(t('dataError'));[hotspots,hotspotsEn]=await Promise.all(responses.map(response=>response.json()));byId=Object.fromEntries(hotspots.map(h=>[h.id,h]));
+  const responses = await Promise.all(['hotspots', 'hotspots.en', 'quiz', 'pod'].map(name => fetch(`./data/${name}.json`)));
+  if (responses.some(response => !response.ok)) throw new Error(t('dataError'));
+  let podData;
+  [hotspots, hotspotsEn, quizData, podData] = await Promise.all(responses.map(response => response.json()));
+  byId = Object.fromEntries(hotspots.map(h => [h.id, h]));
+  quiz = createQuiz(quizData);
+  pod = createPod(podData);
   world=buildWorld(scene,renderer,phone,hotspots);hotspots.forEach((h,i)=>{state.damaged[h.id]=true;const button=document.createElement('button');button.className='marker';button.setAttribute('data-id',h.id);button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`);const span=document.createElement('span');span.textContent=i+1;button.appendChild(span);button.addEventListener('click',()=>openHotspot(h.id,false));$('marker-layer').appendChild(button);markers.push({h,button});});
   for(const id of chain){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.id=`scenario-leader-${id}`;$('scenario-leaders').appendChild(path);}
   bindUI();showClosed();
-  window.__app={setLang,getLang,skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null)};
+  window.__app={setLang,getLang,skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null),
+    showQuiz:bool=>showTool('quiz',bool),showPod:bool=>showTool('pod',bool),quizState:quiz.state,podState:pod.state};
   renderer.render(scene,camera);window.__ready=true;$('loading').classList.add('dismissed');
   if(reduced)skipIntro();else{state.intro=true;introStart=performance.now();}
   requestAnimationFrame(tick);

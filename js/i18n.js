@@ -1,6 +1,14 @@
 // UI and model-label copy. Language changes redraw text only.
 export const dictionary = {
   "zh": {
+    "openQuiz": "實務測驗",
+    "openPod": "簽收註記工具",
+    "closePanel": "關閉",
+    "backToScene": "返回 3D 檢查場景",
+    "educationalOnly": "僅供教育示意",
+    "fictionalData": "虛構示意數據",
+    "authorCredit": "Gary Chen",
+    "simulationDisclaimer": "本網站之場景、事故劇本、監測數值、濕度變化及衝擊曲線均為虛構教學示意，非實際貨損案例、運輸監測紀錄、設備允收標準或事故鑑定結果。",
     "pageTitle": "BEYOND THE CRATE 高科技設備到貨檢查互動指南",
     "metaDescription": "高科技設備到貨檢查互動指南。看見損害・理解風險・保存證據",
     "subtitle": "高科技設備到貨檢查互動指南",
@@ -32,7 +40,7 @@ export const dictionary = {
     "nextLayer": "下一層",
     "panel": "熱點詳細說明",
     "collapse": "收合或展開內容",
-    "closePanel": "關閉熱點說明",
+    "closeHotspot": "關閉熱點說明",
     "comparison": "外觀比較",
     "normal": "正常",
     "damaged": "受損",
@@ -95,7 +103,7 @@ export const dictionary = {
       ],
       [
         "指示器是線索",
-        "ShockWatch／TiltWatch 為指示器類型示例。觸發只代表運送中曾發生超過設定值的衝擊或傾斜，不直接證明設備損壞；門檻值僅為示例，實際依標籤規格。"
+        "衝擊及傾倒指示器為類型示例。觸發只代表運送中曾發生超過設定值的衝擊或傾斜，不直接證明設備損壞；門檻值僅為示例，實際依標籤規格。"
       ],
       [
         "檢查阻隔的完整性",
@@ -155,12 +163,12 @@ export const dictionary = {
       ],
       "shock": [
         "衝擊指示",
-        "ShockWatch",
+        "SHOCK INDICATOR",
         "示例規格"
       ],
       "tilt": [
         "傾斜指示",
-        "TiltWatch",
+        "TILT INDICATOR",
         "示例規格"
       ],
       "backup": [
@@ -209,6 +217,14 @@ export const dictionary = {
     }
   },
   "en": {
+    "openQuiz": "Inspection Quiz",
+    "openPod": "POD Remarks",
+    "closePanel": "Close",
+    "backToScene": "Return to 3D Inspection",
+    "educationalOnly": "For Educational Purposes Only",
+    "fictionalData": "Fictional Illustrative Data",
+    "authorCredit": "Gary Chen",
+    "simulationDisclaimer": "The scenes, incident scenarios, monitoring values, humidity changes, and impact curves presented on this website are fictional illustrations for educational purposes only. They do not represent actual cargo damage cases, transportation monitoring records, equipment acceptance criteria, or incident investigation findings.",
     "pageTitle": "BEYOND THE CRATE: Interactive Receiving Inspection Guide for High-Tech Equipment",
     "metaDescription": "An interactive receiving inspection guide for high-tech equipment. See the Damage. Understand the Risk. Preserve the Evidence.",
     "subtitle": "Interactive Receiving Inspection Guide for High-Tech Equipment",
@@ -240,7 +256,7 @@ export const dictionary = {
     "nextLayer": "Next Layer",
     "panel": "Hotspot details",
     "collapse": "Collapse or expand content",
-    "closePanel": "Close hotspot details",
+    "closeHotspot": "Close hotspot details",
     "comparison": "Appearance comparison",
     "normal": "Normal",
     "damaged": "Damaged",
@@ -303,7 +319,7 @@ export const dictionary = {
       ],
       [
         "Indicators provide clues",
-        "ShockWatch and TiltWatch are examples of shock / impact indicators and tilt indicators. Triggering indicates a threshold excursion during transit, but does not directly establish equipment damage. Thresholds here are illustrative. Refer to the actual label specification."
+        "Shock and tilt indicators are shown as examples. Triggering indicates a threshold excursion during transit, but does not directly establish equipment damage. Thresholds here are illustrative. Refer to the actual label specification."
       ],
       [
         "Check barrier integrity",
@@ -363,12 +379,12 @@ export const dictionary = {
       ],
       "shock": [
         "IMPACT INDICATOR",
-        "ShockWatch",
+        "SHOCK INDICATOR",
         "ILLUSTRATIVE SPEC."
       ],
       "tilt": [
         "TILT INDICATOR",
-        "TiltWatch",
+        "TILT INDICATOR",
         "ILLUSTRATIVE SPEC."
       ],
       "backup": [
@@ -417,15 +433,11 @@ export const dictionary = {
     }
   }
 };
-let lang = 'zh';
-try {
-  const param = new URLSearchParams(location.search).get('lang');
-  const stored = localStorage.getItem('btc-lang');
-  lang = ['zh','en'].includes(param) ? param : ['zh','en'].includes(stored) ? stored : 'zh';
-} catch {
-  const param = new URLSearchParams(location.search).get('lang');
-  if (['zh','en'].includes(param)) lang = param;
-}
+const languages = ['zh', 'en'];
+const param = new URLSearchParams(globalThis.location?.search).get('lang');
+let stored;
+try { stored = globalThis.localStorage?.getItem('btc-lang'); } catch { /* Storage may be unavailable. */ }
+let lang = languages.includes(param) ? param : languages.includes(stored) ? stored : 'zh';
 export const getLang = () => lang;
 export const t = key => key.split('.').reduce((value,part) => value[part], dictionary[lang]);
 export function setLanguage(value) {
