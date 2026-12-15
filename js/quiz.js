@@ -64,6 +64,7 @@ export function createQuiz(data) {
     $('quiz-feedback').hidden = answer === undefined;
     if (answer !== undefined) {
       $('quiz-verdict').textContent = label(answer === question.answer ? 'quizCorrect' : 'quizIncorrect');
+      $('quiz-answer-sep').textContent = getLang() === 'en' ? ': ' : '\uFF1A';
       $('quiz-answer').textContent = `${question.answer}. ${copy.options[question.answer]}`;
       $('quiz-explain').textContent = copy.explain;
     }

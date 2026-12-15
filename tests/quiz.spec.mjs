@@ -33,6 +33,8 @@ for (const { name, correctCount } of [
       answers.push(id);
       await expect(page.getByTestId('quiz-explain')).toBeVisible();
       await expect(page.getByTestId('quiz-explain')).toHaveText(question[lang].explain);
+      const answerLabel = labels.quizCorrectAnswer[lang] + (lang === 'en' ? ': ' : '\uFF1A');
+      await expect(page.locator('#quiz-feedback > p').first()).toHaveText(`${answerLabel}${question.answer}. ${question[lang].options[question.answer]}`);
       await expect(page.locator('#quiz-verdict')).toHaveText(labels[correct ? 'quizCorrect' : 'quizIncorrect'][lang]);
       await expect(option).toBeDisabled();
       if (index === 0) {
@@ -42,6 +44,7 @@ for (const { name, correctCount } of [
         await expect(questionText).toHaveText(question.en.q);
         await expect(option).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByTestId('quiz-explain')).toHaveText(question.en.explain);
+        await expect(page.locator('#quiz-feedback > p').first()).toHaveText(`${labels.quizCorrectAnswer.en}: ${question.answer}. ${question.en.options[question.answer]}`);
       }
       await next.click();
     }
