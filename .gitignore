@@ -3,5 +3,9 @@ last*.txt
 prompt*.txt
 spec/
 shots/
-qa/
+qa/*.png
+qa/*.jpg
+test-results/
+playwright-report/
 node_modules/
+codex-*.log

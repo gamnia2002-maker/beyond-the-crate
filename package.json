@@ -1,0 +1,17 @@
+{
+  "name": "beyond-the-crate",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "BEYOND THE CRATE interactive arrival inspection guide (static site)",
+  "scripts": {
+    "serve": "python3 -m http.server 8123",
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium-desktop --project=chromium-mobile",
+    "test:webkit": "playwright test --project=webkit-desktop --project=webkit-iphone",
+    "verify:v11": "node qa/verify-v11.mjs 390 && node qa/verify-v11.mjs 1440"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}
