@@ -1,0 +1,7 @@
+codex-run*.log
+last*.txt
+prompt*.txt
+spec/
+shots/
+qa/
+node_modules/

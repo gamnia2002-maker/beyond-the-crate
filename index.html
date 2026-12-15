@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <title>BEYOND THE CRATE 高科技設備到貨檢查互動指南</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23ff8a1f' d='M20 2 38 20 20 38 2 20z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <main id="app">
+    <div id="viewport" aria-label="可旋轉的包裝與設備三維模型"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <header class="masthead">
+      <div class="identity"><span class="brand-icon" aria-hidden="true">◇</span><div><h1>BEYOND THE CRATE <span>高科技設備到貨檢查互動指南</span></h1><p>看見損害・理解風險・保存證據</p><p class="english">See the Damage. Understand the Risk. Preserve the Evidence.</p></div></div>
+      <nav class="toolbar" aria-label="檢查工具">
+        <button id="list-button"><span aria-hidden="true">☷</span> 熱點清單</button>
+        <button id="xray-button" aria-pressed="false"><span aria-hidden="true">▧</span> 透視模式</button>
+        <button id="scenario-button"><span aria-hidden="true">↗</span> <span class="desktop-label">事故劇本</span><span class="mobile-label">事故劇本</span></button>
+        <button id="guide-button"><span aria-hidden="true">ⓘ</span> <span class="desktop-label">到貨檢查重點</span><span class="mobile-label">檢查重點</span></button>
+      </nav>
+    </header>
+    <div id="marker-layer" aria-label="損傷熱點"><svg id="scenario-leaders" aria-hidden="true"></svg></div>
+    <aside id="stage-card" class="stage-card">
+      <p id="mobile-stage-chip"></p>
+      <div class="eyebrow"><span class="live-dot"></span> 到貨檢查實驗室 <span class="muted">・ 教學模型</span></div>
+      <div class="stage-heading"><span id="large-stage">01</span><div><p class="eyebrow">逐層辨識潛在風險</p><h2 id="stage-name">外箱</h2></div></div>
+      <p id="stage-description">先記錄箱體全景，再檢查穿刺、水痕與搬運痕跡。</p>
+      <div class="stage-card-footer"><span><i class="orange-dot"></i> <b id="stage-count">10</b> 個檢查熱點</span><span>點選圓點開始</span></div>
+    </aside>
+    <div class="scene-tools"><button id="reset-button" title="重設視角">⟲ <span>重設視角</span></button><button id="closed-button" title="回到外箱">▣ <span>回到外箱</span></button></div>
+    <div class="interaction-hint" id="interaction-hint"><span>↔ 拖曳旋轉</span><span>⊕ 雙指或滾輪縮放</span></div>
+    <section id="stage-dock" class="stage-dock" aria-label="包裝檢查層級">
+      <div class="dock-top"><span id="stage-indicator">1 / 7 外箱</span><label class="all-toggle"><input id="all-hotspots" type="checkbox"> 顯示全部熱點</label></div>
+      <div class="stage-navigation"><button id="prev-stage" aria-label="上一層">‹ <span>上一層</span></button><div id="stage-steps" class="stage-steps"></div><button id="next-stage" aria-label="下一層"><span>下一層</span> ›</button></div>
+    </section>
+    <aside id="info-panel" class="info-panel glass" hidden aria-label="熱點詳細說明">
+      <div class="sheet-handle"><button id="collapse-panel" aria-label="收合或展開內容"><span></span></button></div>
+      <div class="panel-heading"><div><span id="hotspot-id" class="eyebrow accent"></span><span id="severity" class="status-tag">檢查異常</span></div><button id="close-panel" class="icon-button" aria-label="關閉熱點說明">×</button></div>
+      <div class="panel-scroll" id="panel-scroll"><h2 id="hotspot-title"></h2><p id="hotspot-english" class="english"></p><div class="state-control"><span>外觀比較</span><div class="segmented"><button id="normal-state" aria-pressed="false">正常</button><button id="damaged-state" aria-pressed="true">受損</button></div></div><div id="hotspot-content"></div><div id="related-hotspots"></div><p class="disclaimer">教學示意，實際以原廠包裝規範與允收標準為準。</p></div>
+    </aside>
+    <div id="modal" class="modal" hidden><section class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><p class="eyebrow accent" id="modal-kicker"></p><h2 id="modal-title"></h2></div><button id="close-modal" class="icon-button" aria-label="關閉">×</button></div><div id="modal-content" class="modal-content"></div></section></div>
+    <section id="scenario-panel" class="scenario-panel glass" hidden aria-label="事故劇本"><div class="scenario-heading"><span class="eyebrow accent">事故劇本：堆高機穿刺</span><button id="exit-scenario" class="icon-button" aria-label="離開事故劇本">×</button></div><div id="scenario-chain" class="scenario-chain"></div><h2 id="scenario-title"></h2><p id="scenario-caption"></p><div class="scenario-controls"><button id="scenario-prev">上一步</button><button id="scenario-play" aria-pressed="false">自動播放</button><button id="scenario-next">下一步</button></div></section>
+    <div id="intro-controls" hidden><span>從包裝，讀出運送的線索</span><button id="skip-intro">略過 <span aria-hidden="true">↗</span></button></div>
+    <div id="loading"><div class="loading-mark">◇</div><p class="eyebrow accent">互動到貨檢查指南</p><h2>BEYOND THE CRATE</h2><p>看見損害・理解風險・保存證據</p><div class="loading-track"><span></span></div><p id="loading-status">正在建立包裝與設備模型</p></div>
+    <footer class="credit">Gary Chen</footer>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
