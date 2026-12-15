@@ -1,0 +1,83 @@
+# BEYOND THE CRATE 專案筆記
+
+## 用途與目前狀態
+
+本專案是高科技設備到貨檢查的互動教材。使用者可透過七層拆箱、31 個熱點與事故劇本，練習辨識異常、保存證據及記錄收貨當時的觀察。v1.2 加入實務測驗與 POD 簽收異常註記產生器，並調整手機版標題及底部聲明的排版。
+
+目前版本為 v1.2，工作分支為 `release/v1.2`。Gary 已核准雙語測驗及 POD 文案。本分支供驗收，通過審核後由協調者提交及安排上線。
+
+- [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
+- [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
+
+## 架構
+
+| 檔案或目錄 | 用途 |
+| --- | --- |
+| `index.html` | 頁面結構、語言切換、面板、表單、底部聲明及署名。 |
+| `style.css` | 場景與面板排版、安全區、換行、觸控範圍及減少動態效果。 |
+| `main.js` | 載入資料，管理層級、運鏡、熱點、透視、事故劇本、面板及 `window.__app`。 |
+| `js/scene.js` | 程序化建立模型、材質、損傷變體及事故路徑。 |
+| `js/i18n.js` | 管理語言偏好，以及共用介面、導覽、劇本與畫布標籤的雙語文字。 |
+| `js/quiz.js` | 根據選項 ID 判分，顯示解析及結果，保留語言切換前的作答進度。 |
+| `js/pod.js` | 組合兩組異常及使用者輸入，更新雙語預覽，處理輸入驗證、清除及複製。 |
+| `data/hotspots.json`、`data/hotspots.en.json` | 熱點位置、鏡頭及教學文字。英文內容以熱點 ID 對應。 |
+| `data/quiz.json` | Q01 至 Q05 的雙語題目、選項、答案 ID、解析、分級及 E04 和 B05 的數值說明。 |
+| `data/pod.json` | POD01 至 POD11 的雙語項目、分組、範本、介面文字及提醒。 |
+| `vendor/` | 隨站提供的 Three.js 及 OrbitControls。 |
+| `package.json`、`package-lock.json` | 瀏覽器測試相依套件與 npm 指令。網站本身無建置步驟。 |
+| `playwright.config.mjs`、`tests/` | 本機 HTTP 測試伺服器、桌面及手機瀏覽器設定與測試。 |
+| `qa/verify-v11.mjs` | 用真實 Three.js 幾何及替代 DOM、繪圖器驗證場景狀態。 |
+
+## Gary 核准的規則
+
+- 網站提供臺灣繁體中文與英文。網址參數 `?lang=zh` 或 `?lang=en` 優先於 `localStorage` 的 `btc-lang`。切換語言時保留場景、測驗和 POD 工具狀態。
+- 底部雙語教育用途聲明與 Gary Chen 署名須保持可見。保留核准的共用數據示意聲明，以及 E04 與 B05 面板的數值說明。
+- 網站以純靜態檔案部署到 GitHub Pages。所有網站資源使用相對路徑。設備與監測數值均為虛構，避免使用品牌名稱。
+- 小測驗及 POD 文案存放於各自的 JSON。文案上線前須經 Gary 定稿，日後修改亦須經確認。測驗每題 20 分，答錯或未作答為 0 分，總分為答對題數乘以 20。
+- POD 工具只組合實際觀察及使用者輸入的資料，不判定肇因、責任歸屬、損害金額或承保責任。初始項目均未勾選，日期及時間、箱號與至少一項異常齊備後才能複製。輸入只在目前頁面處理，不儲存或上傳。自由輸入內容會依原文帶入兩種預覽。
+- 只有在夥計及 Gary 都核准後，才可更新 `main` 分支及正式網站。
+
+## POD 雙語輸出範例
+
+選取 POD01、POD03、POD05。木箱編號為 `DEMO001`，補充紀錄留空。以下日期、時間及箱號均為虛構。在介面中，兩種輸出皆保留使用者輸入的日期及時間原文。下列範例分別採用中文及英文日期輸入格式。
+
+**中文註記**
+
+日期及時間：2026/12/15 10:30（UTC+8）。木箱編號：DEMO001。交貨時經外觀檢查，發現下列異常：木箱有穿刺破洞；鋼帶斷裂或鬆脫；衝擊指示器已觸發。本次僅依當時可觀察之貨物外觀狀況簽收，未經完整檢查之內容物狀況及實際損害範圍尚待進一步確認，保留相關求償權利。
+
+**英文註記**
+
+Date and time: 15 December 2026, 10:30 (UTC+8). Crate No.: DEMO001. The following abnormalities were observed during external inspection at delivery: Puncture damage observed on the wooden crate; Steel strapping found broken or loose; Shock indicator activated. Receipt is acknowledged based solely on the externally observable condition of the cargo at the time of receipt. The condition of any contents not fully inspected and the extent of any damage remain subject to further inspection. All rights and remedies are reserved.
+
+### 只勾選拆箱過程發現（POD07、POD10）
+
+**中文註記**
+
+日期及時間：2026/12/15 10:30（UTC+8）。木箱編號：DEMO001。拆箱過程中發現下列異常：緩衝材破損或明顯壓縮；濕度指示卡出現變色。本次僅依當時可觀察之貨物外觀狀況簽收，未經完整檢查之內容物狀況及實際損害範圍尚待進一步確認，保留相關求償權利。
+
+**英文註記**
+
+Date and time: 15 December 2026, 10:30 (UTC+8). Crate No.: DEMO001. The following abnormalities were found during unpacking: Cushioning material found damaged or visibly compressed; Color change observed on the humidity indicator card. Receipt is acknowledged based solely on the externally observable condition of the cargo at the time of receipt. The condition of any contents not fully inspected and the extent of any damage remain subject to further inspection. All rights and remedies are reserved.
+
+### 兩組都有勾選（POD01、POD05、POD10）
+
+**中文註記**
+
+日期及時間：2026/12/15 10:30（UTC+8）。木箱編號：DEMO001。交貨時經外觀檢查，發現下列異常：木箱有穿刺破洞；衝擊指示器已觸發。拆箱過程中發現下列異常：濕度指示卡出現變色。本次僅依當時可觀察之貨物外觀狀況簽收，未經完整檢查之內容物狀況及實際損害範圍尚待進一步確認，保留相關求償權利。
+
+**英文註記**
+
+Date and time: 15 December 2026, 10:30 (UTC+8). Crate No.: DEMO001. The following abnormalities were observed during external inspection at delivery: Puncture damage observed on the wooden crate; Shock indicator activated. The following abnormalities were found during unpacking: Color change observed on the humidity indicator card. Receipt is acknowledged based solely on the externally observable condition of the cargo at the time of receipt. The condition of any contents not fully inspected and the extent of any damage remain subject to further inspection. All rights and remedies are reserved.
+
+## 測試與已知限制
+
+v1.1 的 `.gitignore` 曾忽略整個 `qa/`，因此 `verify-v11.mjs` 未納入該版提交。v1.2 保留腳本，該目錄內只忽略 PNG 及 JPG 截圖。Codex 的沙箱曾阻擋本機 HTTP 伺服器及無頭 Chrome 的通訊端。若執行環境遇到同樣限制，由協調者在沙箱外執行瀏覽器測試。本機以軟體繪圖（SwiftShader）執行 Chromium 1440 桌面測試時很慢，主機負載高時可能逾時，因此設定為單一 worker、每項測試 180 秒上限。Linux 上若 WebKit 缺少系統套件，可執行 `npx playwright install-deps`。
+
+| 測試 | 驗證功能 |
+| --- | --- |
+| `tests/regression.spec.mjs` | 開場、七層切換、熱點、正常與受損、濕度、衝擊曲線、透視、劇本、清單、導覽、語言保存及底部聲明。 |
+| `tests/mobile.spec.mjs` | 雙語換行、底部署名、安全區內的版面寬度、手機觸控範圍及 375 × 667 視窗。 |
+| `tests/quiz.spec.mjs` | 核准題目、選項 ID 判分、逐題解析、三種分級、語言切換與重新測驗。 |
+| `tests/pod.spec.mjs` | 兩組異常的雙語組合、固定順序、必要欄位、補充紀錄、複製成功與失敗、切換語言及清除。 |
+| `tests/pod-literal.spec.mjs` | POD 兩組範本句與分組標題逐字比對，以及只勾第一組、只勾第二組、兩組都勾的中英文完整輸出。 |
+| `qa/verify-v11.mjs` | 全部熱點與層級、六個劇本步驟及語言切換前後的三維狀態。 |

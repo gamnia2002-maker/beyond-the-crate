@@ -4,15 +4,13 @@
 
 提供到貨檢查教學使用的靜態互動網頁，採臺灣繁體中文。設備、箱號、事件曲線、指示器門檻與檢驗畫面均為虛構示意，沒有實際設備品牌。
 
-## v1.1
+## v1.2
 
-右上角「中 / EN」切換臺灣繁體中文與英文，預設中文。網址參數 `?lang=en` 或 `?lang=zh` 優先於 `localStorage` 的 `btc-lang` 設定。切換僅更新文字與既有標籤材質，不重建三維場景，保留鏡頭、層級、熱點、正常與受損狀態、透視、濕度滑桿、面板收合及劇本播放狀態。
-
-底部新增雙語教育用途聲明，並放大右下角 Gary Chen 署名。聲明、署名與控制區各自保留空間，支援安全區內距。
-
-`js/i18n.js` 集中管理介面、導覽、劇本及畫布標籤文字；`data/hotspots.en.json` 依 ID 保存 31 個熱點的英文內容，原有中文資料保留。
-
-可執行 `node qa/verify-v11.mjs 390` 或 `node qa/verify-v11.mjs 1440 '?lang=en' zh` 檢查語言切換與既有 QA 介面。此檢查使用真實 Three.js 幾何及 DOM、繪圖器替身，驗證切換時鏡頭、場景節點、幾何、互動狀態與面板節點保留，不代表瀏覽器排版或 WebGL 實機驗證。本次本機 HTTP 伺服器與無頭 Chrome 均受到沙箱限制，未產生新版截圖；字型寬度估算已確認 390px 下英文層級名稱可容納於兩行內。
+* 手機版標題、副標題與底部聲明隨版面換行，並保留安全區及觸控按鈕空間。
+* 「實務測驗」提供五道中英文情境題。作答後顯示解析，完成後顯示百分制分數與分級，可重新測驗。
+* 「簽收註記工具」可分別記錄交貨時外觀異常及拆箱過程發現的異常，同時預覽、複製中文與英文註記。輸入僅在目前頁面處理。工具提供文字範本，供使用者依實際觀察確認內容。
+* 右上角「中 / EN」即時切換臺灣繁體中文與英文，預設中文。網址參數 `?lang=en` 或 `?lang=zh` 優先於 `localStorage` 的 `btc-lang`。切換會保留三維場景及互動狀態，也會保留測驗進度與簽收註記輸入。
+* 底部保留雙語教育用途聲明與 Gary Chen 署名，並加上虛構數據聲明。E04 濕度模擬及 B05 衝擊曲線各有專屬數值說明。
 
 ## 啟動
 
@@ -45,8 +43,12 @@ python3 -m http.server 8000
 * `index.html`：頁面結構、匯入對照與無障礙標籤。
 * `style.css`：桌面介面、手機底部面板、安全區及減少動態效果樣式。
 * `main.js`：資料載入、七層狀態、鏡頭、熱點、面板、動畫與 QA 介面。
+* `js/i18n.js`：語言偏好、共用介面、導覽、劇本及畫布標籤文字。
+* `js/quiz.js`、`data/quiz.json`：測驗流程，以及雙語題目、答案 ID、解析、分級與數值說明。
+* `js/pod.js`、`data/pod.json`：註記組合與複製流程，以及雙語項目、固定範本與提示。
 * `js/scene.js`：程序化模型、包裝層、受損變體、材質、靜態幾何合併與事故路徑。
 * `data/hotspots.json`：全部指定熱點的 ID、層級、中英文名稱、零件鍵、位置、鏡頭、教學內容、證據與關聯 ID。位置及鏡頭的單位為公尺，Y 軸向上；位置以模型組裝原位為基準，顯示時隨對應零件的層級移動轉換。
+* `data/hotspots.en.json`：依固定 ID 提供熱點英文內容。
 * `vendor/`：原有 Three.js r160 與 OrbitControls，未修改。
 
 需求文字寫「30 個」，但列出的明確 ID 合計 **31 個**，包含 A 系列 10 個、B 系列 4 個、C 系列 5 個、D 系列 4 個、E 系列 2 個、F 系列 2 個及 G 系列 4 個。目前完整保留所有指定 ID，因此資料、清單與標記編號為 31 個，避免任意遺漏項目。
@@ -75,14 +77,24 @@ window.__app.scenario(0) // 0 至 5；5 顯示完整路徑
 window.__app.scenario(-1) // 離開劇本
 window.__app.showList(true)
 window.__app.showGuide(true)
+window.__app.showQuiz(true) // false 關閉
+window.__app.quizState() // index 從 0 起算，answers 為選項 ID，score 為百分制
+window.__app.showPod(true) // false 關閉
+window.__app.podState() // selectedIds、目前語言的 text、雙語 previews 與輸入欄位
 ```
 
 介面呼叫立即更新狀態並繪製，適合等待 ready 後截圖。頁面初次載入可能仍在開場，截圖前可呼叫 `skipIntro()` 或 `showClosed()`。
 
-## 已做檢查與限制
+## 測試
 
-已執行所有自有 JavaScript 檔案的 `node --check`。JSON 可解析，31 個 ID 唯一，層級、關聯 ID 與欄位完整。另以輕量 DOM 與繪圖器替身檢查七層切換、全部熱點面板、正常與受損狀態、濕度滑桿、清單、透視及六個劇本步驟，並確認五個穿刺熱點共線。
+```bash
+npm install
+npx playwright install chromium webkit
+npm test
+```
 
-此執行環境禁止啟動本機 HTTP 伺服器與 Chrome 所需的通訊端，未能完成真實瀏覽器截圖。尚未在實機 iPhone Safari 驗證畫面、操作與 60fps 目標；替身檢查不代表實際 WebGL 或瀏覽器相容性測試。
+Playwright 使用本機連接埠 8123，比對 Chromium 與 WebKit 的桌面及手機版面、既有互動、測驗和 POD 註記。Linux 若缺少瀏覽器系統套件，可執行 `npx playwright install-deps`。
+
+`npm run verify:v11` 使用真實 Three.js 幾何與替代 DOM、繪圖器檢查既有七層、31 個熱點、場景狀態及切換語言。瀏覽器版面與實際 WebGL 行為由 Playwright 測試檢查。
 
 教學示意，實際以原廠包裝規範與允收標準為準。
