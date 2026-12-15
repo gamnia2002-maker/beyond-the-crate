@@ -4,6 +4,16 @@
 
 提供到貨檢查教學使用的靜態互動網頁，採臺灣繁體中文。設備、箱號、事件曲線、指示器門檻與檢驗畫面均為虛構示意，沒有實際設備品牌。
 
+## v1.1
+
+右上角「中 / EN」切換臺灣繁體中文與英文，預設中文。網址參數 `?lang=en` 或 `?lang=zh` 優先於 `localStorage` 的 `btc-lang` 設定。切換僅更新文字與既有標籤材質，不重建三維場景，保留鏡頭、層級、熱點、正常與受損狀態、透視、濕度滑桿、面板收合及劇本播放狀態。
+
+底部新增雙語教育用途聲明，並放大右下角 Gary Chen 署名。聲明、署名與控制區各自保留空間，支援安全區內距。
+
+`js/i18n.js` 集中管理介面、導覽、劇本及畫布標籤文字；`data/hotspots.en.json` 依 ID 保存 31 個熱點的英文內容，原有中文資料保留。
+
+可執行 `node qa/verify-v11.mjs 390` 或 `node qa/verify-v11.mjs 1440 '?lang=en' zh` 檢查語言切換與既有 QA 介面。此檢查使用真實 Three.js 幾何及 DOM、繪圖器替身，驗證切換時鏡頭、場景節點、幾何、互動狀態與面板節點保留，不代表瀏覽器排版或 WebGL 實機驗證。本次本機 HTTP 伺服器與無頭 Chrome 均受到沙箱限制，未產生新版截圖；字型寬度估算已確認 390px 下英文層級名稱可容納於兩行內。
+
 ## 啟動
 
 在本目錄執行：
@@ -52,6 +62,8 @@ python3 -m http.server 8000
 `window.__ready === true` 表示資料已載入且第一個畫面已繪製。
 
 ```js
+window.__app.setLang('en') // zh 或 en，不重建場景
+window.__app.getLang() // 目前語言
 window.__app.skipIntro()
 window.__app.showClosed()
 window.__app.setStage(4)

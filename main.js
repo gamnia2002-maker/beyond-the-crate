@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { buildWorld } from './js/scene.js';
+import { t, getLang, setLanguage, applyStaticText } from './js/i18n.js';
+
+setLanguage(getLang());
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let mobile = matchMedia('(max-width: 700px)').matches;
 const phone = mobile || matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
-const stageNames = ['外箱','監測裝置','固定與緩衝','PE 膜與防潮袋','乾燥劑與濕度卡','內層保護','設備本體'];
-const descriptions = ['先記錄箱體全景，再檢查穿刺、水痕與搬運痕跡。','指示器提供運送線索，觸發不直接證明設備受損。','檢查固定與緩衝原位，先拍照，再進行處理。','逐層對照破口，確認袋體與熱封接縫的完整性。','搭配多項跡象判讀，濕度卡變色不等於進水。','檢查管路封帽、潔淨保護及機構運輸鎖。','外觀與功能分別確認，依原廠程序評估測試。'];
+const stageNames = t('stageNames').slice();
+const descriptions = t('descriptions').slice();
 const defaults = [
   {position:[-4.8,3.7,5.6],target:[0,1.25,0]},
   {position:[3.8,2.8,5.5],target:[.1,1.25,0]},
@@ -23,7 +26,7 @@ const ease = t => t < .5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
 const state = {stage:1,selected:null,damaged:{},xray:false,all:false,intro:false,closed:false,scenario:-1,playing:false,modal:null};
 const scene = new THREE.Scene();scene.background = new THREE.Color('#18232d');scene.fog = new THREE.Fog('#18232d',16,45);
 const camera = new THREE.PerspectiveCamera(mobile?43:39,innerWidth/innerHeight,.08,100);
-let renderer,world,hotspots,byId,markers=[],cameraTween=null,layerTween=null,introStart=0,frame=0,autoTime=0;
+let renderer,world,hotspots,hotspotsEn,byId,markers=[],cameraTween=null,layerTween=null,introStart=0,frame=0,autoTime=0;
 const clock = new THREE.Clock();
 try {
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -32,7 +35,7 @@ try {
   renderer.shadowMap.enabled=!phone;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   $('viewport').appendChild(renderer.domElement);
 } catch(error) {
-  $('loading-status').textContent='無法建立三維畫面，請確認瀏覽器已啟用 WebGL。';throw error;
+  $('loading-status').dataset.i18n='webglError';$('loading-status').textContent=t('webglError');throw error;
 }
 const controls = new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=!phone;controls.minDistance=2.0;controls.maxDistance=mobile?24:16;controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI/2-.065;controls.target.set(0,1.25,0);
@@ -146,14 +149,76 @@ function applyPoses(stage,instant=false,closed=false) {
   layerTween={from,to,start:performance.now(),duration:650};
 }
 function updateStageUI() {
+  updateStageText();
   world.setStageFocus([['crate','straps','tarp'],['monitors'],['bracing','cushioning'],['outerPE','foil'],['moisture'],['inner'],['equipment']][state.stage-1]);
-  $('large-stage').textContent=String(state.stage).padStart(2,'0');$('stage-name').textContent=stageNames[state.stage-1];$('stage-description').textContent=descriptions[state.stage-1];
-  const count=hotspots.filter(h=>h.stage===state.stage).length;
-  $('mobile-stage-chip').textContent=`${String(state.stage).padStart(2,'0')} ${stageNames[state.stage-1]} ・ ${count} 個熱點`;
-  $('stage-count').textContent=count;$('stage-indicator').textContent=`${state.stage} / 7 ${stageNames[state.stage-1]}`;
   $('prev-stage').disabled=state.stage===1;$('next-stage').disabled=state.stage===7;
   document.querySelectorAll('.stage-step').forEach((b,i)=>{if(i+1===state.stage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('past',i+1<state.stage);});
 }
+function updateStageText() {
+  $('large-stage').textContent=String(state.stage).padStart(2,'0');
+  $('stage-name').textContent=stageNames[state.stage-1];
+  $('stage-description').textContent=descriptions[state.stage-1];
+  const count=hotspots.filter(h=>h.stage===state.stage).length;
+  $('mobile-stage-chip').textContent=`${String(state.stage).padStart(2,'0')} ${stageNames[state.stage-1]} ・ ${count} ${t('chipCount')}`;
+  $('stage-count').textContent=count;
+  $('stage-indicator').textContent=`${state.stage} / 7 ${stageNames[state.stage-1]}`;
+  document.querySelectorAll('.stage-step').forEach((button,i)=>{
+    button.setAttribute('aria-label',`${i+1} ${stageNames[i]}`);
+    button.lastElementChild.textContent=stageNames[i];
+  });
+}
+const hotspotTitle = h => getLang()==='en' ? hotspotsEn[h.id].title : h.titleZh;
+const hotspotCopy = h => getLang()==='en' ? hotspotsEn[h.id] : h;
+function updateHotspotText() {
+  if(!state.selected)return;
+  const h=byId[state.selected],copy=hotspotCopy(h);
+  $('hotspot-title').textContent=hotspotTitle(h);
+  $('hotspot-english').textContent=getLang()==='zh'?h.titleEn:'';
+  $('hotspot-english').hidden=getLang()==='en';
+  $('hotspot-content').querySelectorAll('[data-field]').forEach(section=>{
+    const field=section.dataset.field;
+    section.querySelector('h3').textContent=t(field);
+    if(Array.isArray(copy[field]))section.querySelectorAll('li').forEach((li,i)=>li.textContent=copy[field][i]);
+    else section.querySelector('p').textContent=copy[field];
+  });
+  $('related-hotspots').querySelectorAll('[data-hotspot]').forEach(b=>b.textContent=`${b.dataset.hotspot} ${hotspotTitle(byId[b.dataset.hotspot])}`);
+  updateStateToggle();
+}
+function updateScenarioText() {
+  if(state.scenario<0)return;
+  const captions=t('scenarioCaptions')[state.scenario];
+  $('scenario-title').textContent=captions[0];$('scenario-caption').textContent=captions[1];
+  $('scenario-play').textContent=t(state.playing?'pause':'play');
+}
+function updateModalText() {
+  if(!state.modal)return;
+  $('modal-kicker').textContent=t(state.modal==='list'?'listKicker':'guideKicker');
+  $('modal-title').textContent=t(state.modal==='list'?'list':'guide');
+  if(state.modal==='list'){
+    document.querySelectorAll('.hotspot-group h3').forEach((h,i)=>h.textContent=`${String(i+1).padStart(2,'0')} ${stageNames[i]}`);
+    document.querySelectorAll('.list-item').forEach(b=>b.children[2].textContent=hotspotTitle(byId[b.dataset.hotspot]));
+  }else{
+    document.querySelector('.guide-lead').textContent=t('guideLead');
+    document.querySelectorAll('.guide-item').forEach((item,i)=>{
+      item.querySelector('h3').textContent=t('guideTips')[i][0];
+      item.querySelector('p').textContent=t('guideTips')[i][1];
+    });
+  }
+}
+// No navigation, panel rebuilding, world setters or camera changes on language switching.
+function setLang(lang) {
+  if(!setLanguage(lang))return getLang();
+  stageNames.splice(0,stageNames.length,...t('stageNames'));
+  descriptions.splice(0,descriptions.length,...t('descriptions'));
+  if(world){
+    updateStageText();updateHotspotText();updateScenarioText();updateModalText();
+    markers.forEach(({h,button},i)=>button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`));
+    world.refreshLanguage();syncLayout();render();
+  }
+  return getLang();
+}
+window.__app={setLang,getLang};
+
 function endIntro(){if(world?.cratePanels)for(const g of Object.values(world.cratePanels)){g.position.copy(g.userData.home);g.rotation.set(0,0,0);}state.intro=false;introStart=0;document.body.classList.remove('intro');$('intro-controls').hidden=true;controls.autoRotate=false;world.root.rotation.y=0;}
 function skipIntro(){endIntro();setStage(1,true);}
 function setStage(n,instant=true) {
@@ -170,61 +235,47 @@ function openHotspot(id,instant=true) {
   const h=byId[id];if(!h)return;showModal(null);if(state.scenario>=0)exitScenario(false);endIntro();
   if(state.stage!==h.stage||state.closed){state.stage=h.stage;state.closed=false;applyPoses(h.stage,true);updateStageUI();}
   state.selected=id;world.select(id);$('info-panel').hidden=false;$('info-panel').classList.remove('collapsed');document.body.classList.add('panel-open');
-  $('hotspot-id').textContent=`${id} ・ ${String(hotspots.indexOf(h)+1).padStart(2,'0')}`;$('hotspot-title').textContent=h.titleZh;$('hotspot-english').textContent=h.titleEn;
-  $('severity').textContent=state.damaged[id]===false?'正常示意':'檢查異常';
+  $('hotspot-id').textContent=`${id} ・ ${String(hotspots.indexOf(h)+1).padStart(2,'0')}`;$('hotspot-title').textContent=hotspotTitle(h);$('hotspot-english').textContent=h.titleEn;
+  $('severity').textContent=t(state.damaged[id]===false?'normalExample':'exception');
   $('hotspot-content').replaceChildren();
-  for(const [field,title] of [['appearance','異常外觀'],['cause','可能原因'],['risk','潛在風險'],['action','收貨當下怎麼做'],['evidence','應保存的證據']]){
-    const section=document.createElement('section');section.className=`info-section ${field==='action'?'action':''}`;
-    const heading=document.createElement('h3');heading.textContent=title;section.appendChild(heading);
-    if(Array.isArray(h[field])){const ul=document.createElement('ul');h[field].forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});section.appendChild(ul);}
-    else{const p=document.createElement('p');p.textContent=h[field];section.appendChild(p);}$('hotspot-content').appendChild(section);
+  const copy=hotspotCopy(h);
+  for(const field of ['appearance','cause','risk','action','evidence']){
+    const section=document.createElement('section');section.dataset.field=field;section.className=`info-section ${field==='action'?'action':''}`;
+    const heading=document.createElement('h3');heading.textContent=t(field);section.appendChild(heading);
+    if(Array.isArray(copy[field])){const ul=document.createElement('ul');copy[field].forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});section.appendChild(ul);}
+    else{const p=document.createElement('p');p.textContent=copy[field];section.appendChild(p);}$('hotspot-content').appendChild(section);
   }
   if(id==='B05'){
-    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<p class="graph-label">示例事件曲線 ・ 峰值 12.4 g</p><svg class="graph" viewBox="0 0 300 100" role="img" aria-label="教學示例衝擊曲線，峰值 12.4 g"><path d="M0 75H300M0 50H300M0 25H300" stroke="#344450" stroke-width=".6"/><path d="M0 77L25 75L40 77L70 75L95 77L112 72L120 80L128 15L136 88L145 56L154 79L170 74L195 76L230 74L270 77L300 75" stroke="#ff8a1f" stroke-width="2" fill="none"/><text x="142" y="22" fill="#e7a179" font-size="12">12.4 g</text></svg><small>數值、波形與門檻均為教學示例，實際依記錄器規格、原始資料及原廠允收標準。</small>';$('hotspot-content').prepend(sim);
+    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<p class="graph-label" data-i18n="graphLabel"></p><svg class="graph" viewBox="0 0 300 100" role="img" data-i18n-aria-label="graphAria"><path d="M0 75H300M0 50H300M0 25H300" stroke="#344450" stroke-width=".6"/><path d="M0 77L25 75L40 77L70 75L95 77L112 72L120 80L128 15L136 88L145 56L154 79L170 74L195 76L230 74L270 77L300 75" stroke="#ff8a1f" stroke-width="2" fill="none"/><text x="142" y="22" fill="#e7a179" font-size="12">12.4 g</text></svg><small data-i18n="graphNote"></small>';$('hotspot-content').prepend(sim);
   }
   if(id==='E04'){
-    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<label for="humidity-slider">濕度模擬 <output id="humidity-value">45%</output></label><div class="hic-swatch" id="hic-swatches"></div><input id="humidity-slider" type="range" min="0" max="80" value="45" step="1" aria-label="濕度 0% 到 80%"><small>0% 至 80% 示意模擬。濕度卡變色不等於進水，須搭配乾燥劑、凝結水與鏽蝕跡象判斷。實際變色規則依卡片規格。</small>';$('hotspot-content').prepend(sim);
+    const sim=document.createElement('div');sim.className='simulation';sim.innerHTML='<label for="humidity-slider"><span data-i18n="humidity"></span> <output id="humidity-value">45%</output></label><div class="hic-swatch" id="hic-swatches"></div><input id="humidity-slider" type="range" min="0" max="80" value="45" step="1" data-i18n-aria-label="humidityAria"><small data-i18n="humidityNote"></small>';$('hotspot-content').prepend(sim);
     for(let i=10;i<=60;i+=10){const s=document.createElement('span');s.textContent=`${i}%`;$('hic-swatches').appendChild(s);}
     const update=()=>{const value=Number($('humidity-slider').value);$('humidity-value').textContent=`${value}%`;world.setHumidity(value);$('hic-swatches').querySelectorAll('span').forEach((s,i)=>{const t=THREE.MathUtils.clamp((value-(i+1)*10+7)/14,0,1);s.style.backgroundColor=`#${new THREE.Color('#6589c8').lerp(new THREE.Color('#d897af'),t).getHexString()}`;});render();};$('humidity-slider').addEventListener('input',()=>{if(state.damaged.E04===false)setDamaged('E04',true);update();});update();
   }
-  $('related-hotspots').innerHTML='<p class="related-label">接著對照這些線索</p><div class="related-chips"></div>';
-  h.related.forEach(other=>{const item=byId[other];if(!item)return;const b=document.createElement('button');b.textContent=`${item.id} ${item.titleZh}`;b.addEventListener('click',()=>openHotspot(other,false));$('related-hotspots').lastElementChild.appendChild(b);});
-  updateStateToggle();$('panel-scroll').scrollTop=0;scene.updateMatrixWorld(true);const delta=pointFor(h).sub(vec(h.position));moveCamera(h.camera,instant,delta);updateMarkers();render();
+  $('related-hotspots').innerHTML='<p class="related-label" data-i18n="related"></p><div class="related-chips"></div>';
+  h.related.forEach(other=>{const item=byId[other];if(!item)return;const b=document.createElement('button');b.dataset.hotspot=item.id;b.textContent=`${item.id} ${hotspotTitle(item)}`;b.addEventListener('click',()=>openHotspot(other,false));$('related-hotspots').lastElementChild.appendChild(b);});
+  applyStaticText($('info-panel'));updateHotspotText();$('panel-scroll').scrollTop=0;scene.updateMatrixWorld(true);const delta=pointFor(h).sub(vec(h.position));moveCamera(h.camera,instant,delta);updateMarkers();render();
 }
-function updateStateToggle(){const damaged=state.damaged[state.selected]!==false;$('normal-state').setAttribute('aria-pressed',String(!damaged));$('damaged-state').setAttribute('aria-pressed',String(damaged));$('severity').textContent=damaged?'檢查異常':'正常示意';}
+function updateStateToggle(){const damaged=state.damaged[state.selected]!==false;$('normal-state').setAttribute('aria-pressed',String(!damaged));$('damaged-state').setAttribute('aria-pressed',String(damaged));$('severity').textContent=t(damaged?'exception':'normalExample');}
 function setDamaged(id,value){if(!byId[id])return;state.damaged[id]=Boolean(value);world.setDamage(id,Boolean(value));if(state.selected===id)updateStateToggle();render();}
 function closePanel(reset=true){if(!world)return;const was=state.selected;state.selected=null;$('info-panel').hidden=true;document.body.classList.remove('panel-open');world.select(null);cameraOffset();if(reset&&was)moveCamera(defaults[state.stage-1],false);render();}
 function setXray(value){state.xray=Boolean(value);world.setXray(state.xray);$('xray-button').setAttribute('aria-pressed',String(state.xray));render();}
 
 function showModal(kind) {
   state.modal=kind;$('modal').hidden=!kind;if(!kind)return;
-  $('modal-content').replaceChildren();$('modal-kicker').textContent=kind==='list'?'由線索開始，逐層追查':'先保存證據，再判斷風險';$('modal-title').textContent=kind==='list'?'熱點清單':'到貨檢查重點';
+  $('modal-content').replaceChildren();$('modal-kicker').textContent=t(kind==='list'?'listKicker':'guideKicker');$('modal-title').textContent=t(kind==='list'?'list':'guide');
   if(kind==='list'){
-    stageNames.forEach((title,i)=>{const g=document.createElement('section');g.className='hotspot-group';const h=document.createElement('h3');h.textContent=`${String(i+1).padStart(2,'0')} ${title}`;g.appendChild(h);hotspots.filter(x=>x.stage===i+1).forEach(x=>{const b=document.createElement('button');b.className='list-item';const number=document.createElement('span');number.className='list-number';number.textContent=hotspots.indexOf(x)+1;const id=document.createElement('small');id.textContent=x.id;const name=document.createElement('span');name.textContent=x.titleZh;const arrow=document.createElement('span');arrow.textContent='↗';b.append(number,id,name,arrow);b.addEventListener('click',()=>openHotspot(x.id,false));g.appendChild(b);});$('modal-content').appendChild(g);});
+    stageNames.forEach((title,i)=>{const g=document.createElement('section');g.className='hotspot-group';const h=document.createElement('h3');h.textContent=`${String(i+1).padStart(2,'0')} ${title}`;g.appendChild(h);hotspots.filter(x=>x.stage===i+1).forEach(x=>{const b=document.createElement('button');b.className='list-item';b.dataset.hotspot=x.id;const number=document.createElement('span');number.className='list-number';number.textContent=hotspots.indexOf(x)+1;const id=document.createElement('small');id.textContent=x.id;const name=document.createElement('span');name.textContent=hotspotTitle(x);const arrow=document.createElement('span');arrow.textContent='↗';b.append(number,id,name,arrow);b.addEventListener('click',()=>openHotspot(x.id,false));g.appendChild(b);});$('modal-content').appendChild(g);});
   } else {
-    const lead=document.createElement('p');lead.className='guide-lead';lead.textContent='外箱完好不代表設備沒事，外箱破了也不代表設備一定壞。';$('modal-content').appendChild(lead);
-    const tips=[
-      ['先拍照，再處理','發現異常先拍全景、中距離、近照加比例尺及箱號標籤。不要先鎖回螺栓，不要丟棄包材、斷件或指示器。'],
-      ['指示器是線索','ShockWatch／TiltWatch 為指示器類型示例。觸發只代表運送中曾發生超過設定值的衝擊或傾斜，不直接證明設備損壞；門檻值僅為示例，實際依標籤規格。'],
-      ['檢查阻隔的完整性','鋁箔袋鬆弛不必然代表失去防潮功能，須確認是否有破孔或封口開裂。依拆包順序保留每層損傷的方向與相對位置。'],
-      ['受潮須綜合判讀','濕度卡變色不等於進水，須搭配乾燥劑狀態、凝結水與鏽蝕跡象判斷。可能的成因與發生時間均須進一步確認。'],
-      ['簽收具體註記，立即通知','在簽收單寫明孔洞、紅色指示器或水痕的位置與數量，不要只寫「外觀良好」或空白簽收。立即通知保險經紀人或保險公司，並在適用期限內以書面向運送人提出貨損通知以保留追償權，必要時會同公證人檢驗。'],
-      ['不要急著通電','可能有冷凝水、腐蝕或隱藏損傷，先依原廠程序評估。是否受損、事故原因及後續處理均須依具體證據確認。']
-    ];tips.forEach(([title,text],i)=>{const div=document.createElement('section');div.className='guide-item';const number=document.createElement('span');number.textContent=`0${i+1}`;const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=text;content.append(h,p);div.append(number,content);$('modal-content').appendChild(div);});
-    const p=document.createElement('p');p.className='disclaimer';p.textContent='教學示意，實際以原廠包裝規範與允收標準為準。';$('modal-content').appendChild(p);
+    const lead=document.createElement('p');lead.className='guide-lead';lead.textContent=t('guideLead');$('modal-content').appendChild(lead);
+    const tips=t('guideTips');tips.forEach(([title,text],i)=>{const div=document.createElement('section');div.className='guide-item';const number=document.createElement('span');number.textContent=`0${i+1}`;const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=text;content.append(h,p);div.append(number,content);$('modal-content').appendChild(div);});
+    const p=document.createElement('p');p.className='disclaimer';p.dataset.i18n='smallDisclaimer';p.textContent=t('smallDisclaimer');$('modal-content').appendChild(p);
   }
   $('modal-content').scrollTop=0;$('close-modal').focus({preventScroll:true});
 }
 
 const chain=['A01','C08','D01','D02','G01'];
-const scenarioCaptions=[
-  ['叉齒進入：沿固定高度觀察','此情境為教學假設。叉齒沿同一直線前進，先記錄高度、方向與箱體原位，須再比對現場證據。'],
-  ['01 木箱側板被穿刺','A01：孔口與木纖維方向可能指出受力路徑。先保存原位全景與比例尺照片，須進一步確認。'],
-  ['02 緩衝泡棉被壓扁撕裂','C08：對照外箱孔位與泡棉撕口，觀察是否同高且同向。不要先移動或丟棄泡棉。'],
-  ['03 外層 PE 膜被撕裂','D01：沿路徑繼續檢查薄膜翻片與拉伸方向。薄膜破損本身不直接證明防潮袋失效。'],
-  ['04 鋁箔防潮袋被穿孔','D02：確認袋體是否有對應破孔，並保留原位。後續受潮風險須搭配乾燥劑、濕度卡與凝結水判斷。'],
-  ['05 設備外殼凹陷，對照完整路徑','G01：各層損傷應能沿同一高度與方向串連；若無法對齊，可能有不同成因，須進一步確認。凹陷也不直接證明功能失效，應依原廠程序檢驗。']
-];
 let beforeScenario=null;
 function setScenario(step) {
   step=Math.max(-1,Math.min(5,Math.round(step)));
@@ -233,7 +284,7 @@ function setScenario(step) {
   state.scenario=step;state.closed=false;state.playing=false;autoTime=0;document.body.classList.add('scenario');$('scenario-panel').hidden=false;
   layerTween=null;applyPoses(1,true,false);world.layers.tarp.visible=false;world.layers.straps.visible=false;world.layers.monitors.visible=false;
   chain.forEach(id=>setDamaged(id,true));setXray(true);world.setScenario(step);world.select(step?chain[step-1]:null);
-  $('scenario-title').textContent=scenarioCaptions[step][0];$('scenario-caption').textContent=scenarioCaptions[step][1];$('scenario-prev').disabled=step===0;$('scenario-next').disabled=step===5;$('scenario-play').textContent='自動播放';$('scenario-play').setAttribute('aria-pressed','false');
+  updateScenarioText();$('scenario-prev').disabled=step===0;$('scenario-next').disabled=step===5;$('scenario-play').textContent=t('play');$('scenario-play').setAttribute('aria-pressed','false');
   $('scenario-chain').replaceChildren();chain.forEach((id,i)=>{if(i){const a=document.createElement('i');a.textContent='›';$('scenario-chain').appendChild(a);}const s=document.createElement('span');s.classList.toggle('lit',i<step);s.textContent=id;$('scenario-chain').appendChild(s);});
   moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);updateMarkers();render();
 }
@@ -280,10 +331,11 @@ function tick() {
       if(t===1)skipIntro();
     }
   }
-  if(state.playing&&state.scenario>=0){autoTime+=dt;if(state.scenario===0)world.tine.position.x=THREE.MathUtils.lerp(-2.55,-1.52,Math.min(1,autoTime/2));if(autoTime>3.8){const next=state.scenario<5?state.scenario+1:0;setScenario(next);state.playing=true;$('scenario-play').textContent='暫停播放';$('scenario-play').setAttribute('aria-pressed','true');}}
+  if(state.playing&&state.scenario>=0){autoTime+=dt;if(state.scenario===0)world.tine.position.x=THREE.MathUtils.lerp(-2.55,-1.52,Math.min(1,autoTime/2));if(autoTime>3.8){const next=state.scenario<5?state.scenario+1:0;setScenario(next);state.playing=true;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}}
   controls.update();render();
 }
 function bindUI(){
+  document.querySelectorAll('[data-lang]').forEach(button=>button.addEventListener('click',()=>setLang(button.dataset.lang)));
   stageNames.forEach((name,i)=>{const b=document.createElement('button');b.className='stage-step';b.setAttribute('aria-label',`${i+1} ${name}`);const n=document.createElement('span');n.className='step-number';n.textContent=i+1;const label=document.createElement('span');label.textContent=name;b.append(n,label);b.addEventListener('click',()=>setStage(i+1,false));$('stage-steps').appendChild(b);});
   $('prev-stage').addEventListener('click',()=>setStage(state.stage-1,false));$('next-stage').addEventListener('click',()=>setStage(state.stage+1,false));
   $('skip-intro').addEventListener('click',skipIntro);$('reset-button').addEventListener('click',()=>{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],false,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());});$('closed-button').addEventListener('click',reassemble);
@@ -291,20 +343,20 @@ function bindUI(){
   $('xray-button').addEventListener('click',()=>{if(state.intro)skipIntro();setXray(!state.xray);});$('close-panel').addEventListener('click',()=>closePanel());
   $('normal-state').addEventListener('click',()=>setDamaged(state.selected,false));$('damaged-state').addEventListener('click',()=>setDamaged(state.selected,true));
   $('collapse-panel').addEventListener('click',()=>{$('info-panel').classList.toggle('collapsed');cameraOffset();render();});
-  $('scenario-button').addEventListener('click',()=>{setScenario(0);if(!reduced){state.playing=true;autoTime=0;$('scenario-play').textContent='暫停播放';$('scenario-play').setAttribute('aria-pressed','true');}});$('exit-scenario').addEventListener('click',()=>exitScenario());$('scenario-prev').addEventListener('click',()=>setScenario(state.scenario-1));$('scenario-next').addEventListener('click',()=>setScenario(state.scenario+1));$('scenario-play').addEventListener('click',()=>{state.playing=!state.playing;autoTime=0;$('scenario-play').textContent=state.playing?'暫停播放':'自動播放';$('scenario-play').setAttribute('aria-pressed',String(state.playing));});
+  $('scenario-button').addEventListener('click',()=>{setScenario(0);if(!reduced){state.playing=true;autoTime=0;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}});$('exit-scenario').addEventListener('click',()=>exitScenario());$('scenario-prev').addEventListener('click',()=>setScenario(state.scenario-1));$('scenario-next').addEventListener('click',()=>setScenario(state.scenario+1));$('scenario-play').addEventListener('click',()=>{state.playing=!state.playing;autoTime=0;$('scenario-play').textContent=t(state.playing?'pause':'play');$('scenario-play').setAttribute('aria-pressed',String(state.playing));});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.modal)showModal(null);else if(state.scenario>=0)exitScenario();else closePanel();}});
   // Keyboard focus stays inside the modal; all model controls remain available after closing it.
   $('modal').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const buttons=[...$('modal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 }
 window.addEventListener('resize',()=>{mobile=matchMedia('(max-width: 700px)').matches;camera.aspect=innerWidth/innerHeight;camera.fov=mobile?43:39;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));controls.enablePan=!phone;if(world){if(state.scenario>=0)moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);else{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],true,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());}}});
 async function start(){
-  const response=await fetch('./data/hotspots.json');if(!response.ok)throw new Error('無法讀取熱點資料');hotspots=await response.json();byId=Object.fromEntries(hotspots.map(h=>[h.id,h]));
-  world=buildWorld(scene,renderer,phone,hotspots);hotspots.forEach((h,i)=>{state.damaged[h.id]=true;const button=document.createElement('button');button.className='marker';button.setAttribute('data-id',h.id);button.setAttribute('aria-label',`${i+1} ${h.id} ${h.titleZh}`);const span=document.createElement('span');span.textContent=i+1;button.appendChild(span);button.addEventListener('click',()=>openHotspot(h.id,false));$('marker-layer').appendChild(button);markers.push({h,button});});
+  const responses=await Promise.all([fetch('./data/hotspots.json'),fetch('./data/hotspots.en.json')]);if(responses.some(response=>!response.ok))throw new Error(t('dataError'));[hotspots,hotspotsEn]=await Promise.all(responses.map(response=>response.json()));byId=Object.fromEntries(hotspots.map(h=>[h.id,h]));
+  world=buildWorld(scene,renderer,phone,hotspots);hotspots.forEach((h,i)=>{state.damaged[h.id]=true;const button=document.createElement('button');button.className='marker';button.setAttribute('data-id',h.id);button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`);const span=document.createElement('span');span.textContent=i+1;button.appendChild(span);button.addEventListener('click',()=>openHotspot(h.id,false));$('marker-layer').appendChild(button);markers.push({h,button});});
   for(const id of chain){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.id=`scenario-leader-${id}`;$('scenario-leaders').appendChild(path);}
   bindUI();showClosed();
-  window.__app={skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null)};
+  window.__app={setLang,getLang,skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null)};
   renderer.render(scene,camera);window.__ready=true;$('loading').classList.add('dismissed');
   if(reduced)skipIntro();else{state.intro=true;introStart=performance.now();}
   requestAnimationFrame(tick);
 }
-start().catch(error=>{$('loading-status').textContent='載入失敗，請使用本機 HTTP 伺服器開啟頁面，並確認資料檔案完整。';console.error(error);});
+start().catch(error=>{$('loading-status').dataset.i18n='loadError';$('loading-status').textContent=t('loadError');console.error(error);});

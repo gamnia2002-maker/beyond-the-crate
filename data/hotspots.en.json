@@ -1,0 +1,405 @@
+{
+  "A01": {
+    "appearance": "A rectangular opening in the side panel has wood fibres split inward around it. The shape may indicate contact with a fork tine and requires further verification.",
+    "cause": "Forklift tines may have missed the fork entries or struck the crate wall during handling. Compare the opening height, direction and damage positions in each layer.",
+    "risk": "The impact may extend through cushioning and the moisture barrier bag to the equipment enclosure. Damage to the outer crate does not necessarily mean the equipment is damaged.",
+    "action": "Photograph the whole crate and the opening with a scale before qualified personnel unpack it in sequence. Preserve splinters and the relative positions of all layers. Do not patch the opening first.",
+    "evidence": [
+      "Overall opening and crate identification label",
+      "Opening length, width and height, with scale photographs",
+      "Splinter direction inside and outside, and packaging along the same path",
+      "Handling records and specific notation of exceptions on the delivery receipt"
+    ],
+    "title": "Fork tine puncture"
+  },
+  "A02": {
+    "appearance": "The board is split along the grain, possibly with fresh fibres at the ends. Distinguish existing drying shrinkage from signs of recent external force.",
+    "cause": "Local impact, changes in wood moisture content or nailing stress are possible causes. A single crack cannot establish when it occurred.",
+    "risk": "Crate rigidity may be reduced. The effectiveness of blocking and protection requires further verification. The crack may also provide a path for moisture ingress.",
+    "action": "Record the full crack length, width and nearby nail positions. Confirm that the panels can still provide safe support before opening the crate.",
+    "evidence": [
+      "Full crack and close-ups of both ends",
+      "Scale photographs and board joints",
+      "Nail positions and corresponding marks inside",
+      "Pre-shipment packing photographs"
+    ],
+    "title": "Cracked crate board"
+  },
+  "A04": {
+    "appearance": "The lid sags at the centre, with possible deformation of edges and reinforcing battens. Check for contact marks inside.",
+    "cause": "Overstowage, concentrated loading or inadequate crate design may cause collapse. Actual loading and transit history require further verification.",
+    "risk": "Pressure may have reached the top hold-down beam or projecting equipment parts. Crate deformation does not directly establish the extent of equipment damage.",
+    "action": "Photograph the lid and do-not-stack marks before any further loading. If needed, arrange a joint survey with a surveyor to determine a safe unpacking method.",
+    "evidence": [
+      "Lid height differences with scale photographs",
+      "Crate corners and stacking marks",
+      "Storage, container loading and stacking records",
+      "Internal contact marks and overhead clearance"
+    ],
+    "title": "Collapsed crate lid"
+  },
+  "A05": {
+    "appearance": "Brown staining and a horizontal tide line appear near the lower edges of the panels. These may indicate liquid contact. Check whether traces extend inside.",
+    "cause": "Standing water, rain, storage on wet ground or moisture in the container are possible causes. Staining alone cannot identify the water source or contact time.",
+    "risk": "Wet wood may have reduced strength, and internal moisture exposure also requires checking. The integrity of the moisture barrier bag remains a key consideration.",
+    "action": "Photograph stain heights on all faces and ground conditions, then inspect the moisture barrier bag. Do not wipe away traces or rush to energise the equipment.",
+    "evidence": [
+      "Stain heights on each face and crate identification",
+      "Warehouse floor, container and weather records",
+      "Packaging moisture condition, comparing inside and outside",
+      "Moisture barrier bag, desiccant and HIC photographs"
+    ],
+    "title": "Water stain and tide line"
+  },
+  "A06": {
+    "appearance": "Green and black spots spread unevenly over the wood surface. The nature and extent of suspected mould require further verification.",
+    "cause": "Prolonged high humidity, high wood moisture content or poor ventilation are possible causes. Spots alone cannot establish water ingress into the equipment.",
+    "risk": "Mould or particles may contaminate the clean packaging environment. Internal moisture, corrosion and cleaning needs require separate assessment.",
+    "action": "Photograph the affected area and isolate suspect packaging without brushing or blowing particles away. Follow site safety and manufacturer cleanliness procedures.",
+    "evidence": [
+      "Overall mould distribution and scaled close-ups",
+      "Inside and outside wood surfaces",
+      "Storage duration and temperature and humidity records",
+      "Inner bag and HIC condition"
+    ],
+    "title": "Mould on wooden packaging"
+  },
+  "A07": {
+    "appearance": "The steel strapping is broken, with loose ends and loss of tension. Record the fracture, bends and corner protector positions.",
+    "cause": "Impact, excessive tension, material fatigue or removal and refitting may cause breakage. Compare other straps and handling records.",
+    "risk": "Panels or the lid may have lost restraint, so handling stability needs checking. Broken steel strapping does not itself establish equipment damage.",
+    "action": "Photograph the broken ends and complete packaging before suitable personnel secure hazardous loose ends. Retain the broken strapping and corner protectors.",
+    "evidence": [
+      "Close-ups of both broken strap ends",
+      "Strapping layout and corner protectors on the whole crate",
+      "Broken strapping linked to crate identification",
+      "Arrival and handling time records"
+    ],
+    "title": "Broken steel strapping"
+  },
+  "A08": {
+    "appearance": "The protective tarp is torn at the edge, with a lifted flap forming an opening. Check for water stains below the tear.",
+    "cause": "Snagging, abrasion, wind or repeated pulling are possible causes. Compare handover photographs to investigate when the tear occurred.",
+    "risk": "Local rain protection may be reduced. Inspect the crate and bags layer by layer. A torn protective tarp does not directly establish moisture damage to the equipment.",
+    "action": "Photograph the tarp in position, the tear and the corresponding area beneath before removal. Retain the tarp and avoid repairing it before recording the traces.",
+    "evidence": [
+      "Overall tarp and scaled tear photographs",
+      "Crate and water stains beneath the tear",
+      "Tarp fastening points and abrasion marks",
+      "Handover and pre-shipment photographs"
+    ],
+    "title": "Torn protective tarp"
+  },
+  "A09": {
+    "appearance": "Multiple nail heads, fresh indentations and possible pry marks appear at a board edge. Verify whether these are part of the original packing process.",
+    "cause": "In-transit inspection, reopening or packaging repairs may leave similar marks. Nail count alone cannot establish the cause.",
+    "risk": "Internal blocking or packaging may have been altered and needs checking again. Handover records and seal comparisons may help clarify the circumstances.",
+    "action": "Photograph nail distribution, seals and crate identification before reviewing inspection records. Retain removed boards and fasteners. Do not assume liability from these marks alone.",
+    "evidence": [
+      "Close-ups of old and new nail positions and pry marks",
+      "Seals, crate identification and handover records",
+      "Original packing and inspection photographs",
+      "Removed boards and fasteners"
+    ],
+    "title": "Signs of crate rework"
+  },
+  "A11": {
+    "appearance": "The skid stringer is split with a visible height difference and a local loss of support. Confirm that the equipment remains stable.",
+    "cause": "Incorrect fork positioning, overloading or a drop impact may cause splitting. Wood defects should also be considered.",
+    "risk": "Uneven base loading may displace anchor points or shock mounts. Moving the cargo may cause further damage.",
+    "action": "Stop unnecessary movement, take photographs and have qualified personnel assess support. Do not replace the skid or lift the equipment as an informal test.",
+    "evidence": [
+      "Skid fracture and support positions",
+      "Crate level and relative equipment position",
+      "Fork entries and load-bearing faces",
+      "Handling equipment and operating records"
+    ],
+    "title": "Broken skid stringer"
+  },
+  "A12": {
+    "appearance": "The fork entry edges are splintered, with scraped or inward-compressed fibres. Compare tine dimensions and entry direction.",
+    "cause": "Incorrect tine height or spacing, or angled insertion, may cause this damage. Repeated handling is another possibility and requires further verification.",
+    "risk": "Effective skid support and handling safety may be reduced. Vibration or uneven loading may also reach internal anchor points.",
+    "action": "Record both fork entries and their height above ground before arranging safe unloading. Preserve loose wood and the original load-bearing positions.",
+    "evidence": [
+      "Scaled photographs of fork entry edges and interiors",
+      "Spacing and height of both fork entries",
+      "Splinters, skid and fork attachment photographs",
+      "Unloading scene and handling records"
+    ],
+    "title": "Splintered fork entry"
+  },
+  "B01": {
+    "appearance": "The shock / impact indicator tube is red, showing that this illustrative indicator has triggered. Thresholds are illustrative; refer to the actual label specification.",
+    "cause": "An impact above the set threshold may have occurred. Mounting position, orientation and indicator specification require further verification.",
+    "risk": "Triggering does not directly establish equipment damage or the time of an incident. Compare packaging, data logger records and equipment inspection findings.",
+    "action": "Photograph the indicator, serial number and whole crate. Do not remove or replace the indicator. Record its triggered condition specifically as an exception on the delivery receipt.",
+    "evidence": [
+      "Indicator colour, serial number and specification",
+      "Mounting face and crate identification",
+      "Photographs before and after handover",
+      "Data logger records and delivery receipt with exceptions"
+    ],
+    "title": "Triggered shock / impact indicator"
+  },
+  "B02": {
+    "appearance": "The tilt indicator area is red, showing that this illustrative indicator has triggered. Thresholds are illustrative; refer to the actual label specification.",
+    "cause": "Tilt beyond the set threshold may have occurred in transit. Verify mounting orientation, activation status and original specification.",
+    "risk": "Tilt may affect the centre of gravity, anchor points or internal components, but does not directly establish equipment damage. Check for displacement and assess function.",
+    "action": "Photograph the indicator area and this-way-up marks in position, and retain the indicator. Review overturning, lifting and handling records.",
+    "evidence": [
+      "Whole indicator and close-up of the red area",
+      "This-way-up marks and mounting orientation",
+      "Specification, serial number and activation records",
+      "Lifting and handover photographs"
+    ],
+    "title": "Triggered tilt indicator"
+  },
+  "B03": {
+    "appearance": "Only rectangular adhesive residue remains where an indicator is expected. Its original installation and time of detachment require further verification.",
+    "cause": "Poor adhesion, a damp surface, abrasion or removal may explain detachment. Adhesive residue alone does not establish tampering.",
+    "risk": "Missing indicator information may complicate verification. It does not establish that no impact or tilt occurred.",
+    "action": "Photograph the residue, adjacent labels and crate identification, then look for the detached item. Obtain installation photographs and handover records.",
+    "evidence": [
+      "Residue in position and close-up",
+      "Indicator photographs at shipment",
+      "Detached indicator or fragments",
+      "Crate identification and handover records at each stop"
+    ],
+    "title": "Missing indicator and adhesive residue"
+  },
+  "B05": {
+    "appearance": "The impact / data logger displays an illustrative peak of 12.4 g and a short spike in the trace. Values and thresholds are for teaching purposes.",
+    "cause": "Transit impact, measurement direction or loose mounting may affect readings. Verify sampling rate, calibration and event time.",
+    "risk": "The peak does not directly represent the load on the equipment or the extent of damage. Compare manufacturer acceptance criteria and packaging transmission characteristics.",
+    "action": "Photograph the display and mounting position, then export the complete raw data. Preserve file timestamps. Do not reset or overwrite the logger.",
+    "evidence": [
+      "Raw data files and event trace",
+      "Logger serial number, sampling rate and calibration information",
+      "Mounting position and security",
+      "Time zone, transit times and handover records"
+    ],
+    "title": "Data logger impact peak"
+  },
+  "C01": {
+    "appearance": "The bolt sits above its bracket, with a gap beneath the washer. Verify whether this matches the original fastening condition.",
+    "cause": "Vibration, insufficient installation torque or base deformation may cause loosening. Check manufacturer design and shipment records as well.",
+    "risk": "Restraint may be reduced. Check for equipment displacement and pipe loading. The degree of loosening does not directly reflect internal damage.",
+    "action": "Photograph the original position and gap before any retightening. Record all anchor points, then follow manufacturer procedures.",
+    "evidence": [
+      "Scaled bolt height and gap photographs",
+      "Location plan of all anchor points",
+      "Washers, threads and torque marks",
+      "Shipment fastening records and manufacturer specifications"
+    ],
+    "title": "Loose anchor bolt"
+  },
+  "C03": {
+    "appearance": "The L bracket is bent, possibly with cracked paint or stretch marks at the corner. Compare its angle with an undamaged bracket.",
+    "cause": "Equipment movement, base deformation or abnormal loading may cause bending. Check installation tolerances and original photographs.",
+    "risk": "Anchoring strength and positioning accuracy may be reduced. Inspect nearby anchor bolts as well. The load path requires further verification.",
+    "action": "Photograph the angle and each bolt position. Do not hammer the bracket back into shape. Arrange manufacturer assessment of the bracket and equipment structure.",
+    "evidence": [
+      "Scaled photographs of the bracket from several angles",
+      "Close-ups of paint cracks, holes and bolts",
+      "Comparison with an undamaged bracket",
+      "Relative positions of base and equipment"
+    ],
+    "title": "Bent L bracket"
+  },
+  "C05": {
+    "appearance": "The equipment is several centimetres away from the deck reference marks. Dashed lines show an illustrative original position. Measure against actual reference points.",
+    "cause": "Transit impact, loose restraints or rebound of the floating deck may cause displacement. First verify whether it falls within manufacturer tolerances.",
+    "risk": "Pipes, cables or mechanisms may be under additional tension. An intact outer crate does not rule out equipment damage.",
+    "action": "Measure all four corners and anchor points before moving the equipment back. After recording, ask the manufacturer to assess safe movement and inspection procedures.",
+    "evidence": [
+      "Reference marks and measured deviations at all four corners",
+      "Anchor points, shock mounts and floating deck",
+      "Loading on pipes and cables",
+      "Shipment positioning photographs and acceptance criteria"
+    ],
+    "title": "Equipment shifted on deck"
+  },
+  "C06": {
+    "appearance": "The top hold-down beam is broken into two pieces, with the fracture and tilt visible. Check for contact with projecting equipment parts.",
+    "cause": "Stacking pressure, vertical impact or a local wood defect may cause breakage. The source of loading requires further verification.",
+    "risk": "Overhead restraint may be lost. Splinters may contaminate or strike the equipment. Check top components for contact and displacement.",
+    "action": "Photograph the fracture and contact positions before qualified personnel remove the beam. Retain the broken beam and splinters without reassembling them first.",
+    "evidence": [
+      "Beam in position and fracture photographs",
+      "Equipment overhead clearance and indentations",
+      "Crate lid and other hold-down beams",
+      "Broken beam and pre-shipment photographs"
+    ],
+    "title": "Broken top hold down beam"
+  },
+  "C08": {
+    "appearance": "Cushioning foam is locally crushed with a through-tear and inward-turned material. Compare its position with the crate puncture.",
+    "cause": "Fork tine puncture, concentrated compression or equipment movement may cause tearing. The direction of damage requires further verification.",
+    "risk": "Cushioning thickness may be insufficient, and inner film or equipment may also have been loaded. A single foam indentation cannot establish equipment damage.",
+    "action": "Photograph thickness, tear and corresponding openings in position before removal. Preserve foam orientation and fragments.",
+    "evidence": [
+      "Foam in position and scaled thickness photographs",
+      "Alignment of tear and crate opening",
+      "Corresponding marks on inner film",
+      "Foam and fragments"
+    ],
+    "title": "Crushed and torn cushioning foam"
+  },
+  "D01": {
+    "appearance": "The outer PE stretch film has a lifted torn flap and stretched wrinkles nearby. Check whether the aluminium foil barrier bag below is also damaged.",
+    "cause": "A sharp object, handling abrasion or pulling during unpacking may cause a tear. Preserve its original condition to assess direction.",
+    "risk": "Surface dust protection may be reduced, but this does not directly establish failure of the moisture barrier bag. Verify integrity layer by layer.",
+    "action": "Photograph the film before removal, then the tear and corresponding area beneath. Do not enlarge the opening or pull off the flap first.",
+    "evidence": [
+      "Film in position and tear close-up",
+      "Wrinkle direction and scale",
+      "Corresponding position on the aluminium foil barrier bag",
+      "Unpacking sequence and image records"
+    ],
+    "title": "Torn outer PE stretch film"
+  },
+  "D02": {
+    "appearance": "A local puncture and folded edges are visible in the aluminium foil moisture barrier bag. Slackness alone does not necessarily mean moisture protection is lost. Check for holes or open seals.",
+    "cause": "An external sharp object, a foreign object within the foam or a sharp equipment edge may puncture the bag. Compare opening positions and directions across layers.",
+    "risk": "The moisture barrier may be less effective. Internal evidence is needed to assess moisture exposure. A puncture alone cannot establish equipment corrosion.",
+    "action": "Photograph the complete opening and scaled details before inspecting inside. Retain the bag without patching or discarding it first.",
+    "evidence": [
+      "Opening dimensions and relative height",
+      "Corresponding openings and folded edges across layers",
+      "Bag, seals and desiccant",
+      "HIC and signs of corrosion"
+    ],
+    "title": "Punctured moisture barrier bag"
+  },
+  "D04": {
+    "appearance": "The heat seal is locally open, with the two bag sheets separated. Verify whether this is an intended opening or an actual sealing defect.",
+    "cause": "Inadequate heat sealing, trapped wrinkles or pulling during handling may cause separation. Examine the entire seal and manufacturer specifications.",
+    "risk": "Moisture may enter through the opening. Barrier performance requires further verification. Bag slackness alone is not evidence of barrier failure.",
+    "action": "Photograph the opening length and seal pattern in position. Do not reseal first. Retain a seal sample and packing records.",
+    "evidence": [
+      "Full seal and scaled photographs of the separation",
+      "Seal pattern, wrinkles and trapped material",
+      "Manufacturer heat-seal and bag specifications",
+      "Internal humidity and desiccant condition"
+    ],
+    "title": "Open heat seal seam"
+  },
+  "D08": {
+    "appearance": "Small droplets and misted areas appear on the bag surface. Establish whether they are inside or outside and distinguish them from other liquids.",
+    "cause": "Temperature changes, residual moisture or external moisture ingress may cause condensation. Assess temperature, humidity and bag integrity together.",
+    "risk": "Electronic components or metal surfaces may be exposed to moisture and corrosion. Energising may be unsafe even if the equipment looks normal.",
+    "action": "Photograph droplets in position and record ambient conditions. Avoid wiping them away or energising immediately. Follow manufacturer procedures for drying assessment and subsequent testing.",
+    "evidence": [
+      "Inside and outside comparison and droplet close-ups",
+      "Ambient temperature, humidity and arrival time",
+      "Seals, punctures and desiccant",
+      "HIC and metal surface condition"
+    ],
+    "title": "Condensation inside barrier bag"
+  },
+  "E02": {
+    "appearance": "The desiccant sachet is split, with beads scattered at the equipment base. Record its original mounting position and the spread of beads.",
+    "cause": "Inadequate securing, abrasion or concentrated force may rupture the sachet. Also check packaging and filling specifications.",
+    "risk": "Moisture absorption performance may change, and beads may contaminate clean areas. Other evidence is needed to assess moisture exposure.",
+    "action": "Photograph the scattered beads before vacuuming or moving the equipment. Collect and retain them in separate bags under manufacturer cleaning procedures.",
+    "evidence": [
+      "Overall split sachet and scattered beads",
+      "Attachment points and abrasion positions",
+      "Desiccant labels, quantity and retained material",
+      "HIC and conditions inside the bag"
+    ],
+    "title": "Burst desiccant pack"
+  },
+  "E04": {
+    "appearance": "Some humidity indicator card (HIC) spots change from blue to pink in this simulation. Actual interpretation must follow the card specification and manufacturer instructions.",
+    "cause": "Relative humidity inside the bag may have risen, and reading conditions may also affect the result. HIC colour change does not establish water ingress.",
+    "risk": "Assess desiccant condition, condensation and signs of rust together. Spots alone cannot establish equipment damage or the source of moisture.",
+    "action": "Photograph the card in position, its markings and the reading time, then record ambient conditions. Do not rush to energise. Follow manufacturer assessment procedures.",
+    "evidence": [
+      "Both sides of the card and its specification",
+      "Reading time and ambient temperature and humidity",
+      "Desiccant quantity and condition",
+      "Bag, condensation and signs of rust"
+    ],
+    "title": "Humidity indicator card colour change"
+  },
+  "F04": {
+    "appearance": "The pipe port is exposed, with its protective cap lying nearby. Verify whether the manufacturer requires this port to be sealed.",
+    "cause": "Vibration, a loose fit or pulling during unpacking may dislodge the cap. Check shipment photographs and cap specifications.",
+    "risk": "Dust, moisture or foreign matter may have entered the pipework. Cleanliness and pipe integrity require further verification.",
+    "action": "Photograph the port and fallen cap positions. Do not blow air into the port or try connecting it. Arrange cleanliness inspection and resealing under manufacturer procedures.",
+    "evidence": [
+      "Port and fallen cap in their original positions",
+      "Cap interior and exterior close-ups",
+      "Port markings and shipment photographs",
+      "Pipe cleanliness and sealing requirements"
+    ],
+    "title": "Missing protective pipe cap"
+  },
+  "F06": {
+    "appearance": "The yellow shipping lock bracket is cracked, leaving a gap. Confirm whether the robot arm has lost its transit restraint.",
+    "cause": "Impact, incorrect installation or mechanism movement may break the lock. Compare anchor points and original positions.",
+    "risk": "The arm or slide may have experienced unintended loads. Accuracy and function require inspection. Hidden damage may exist despite a normal appearance.",
+    "action": "Photograph the lock and arm positions. Do not remove the lock or move the arm manually first. Assess under manufacturer procedures before functional testing.",
+    "evidence": [
+      "Lock fracture and anchor points",
+      "Original arm and slide positions",
+      "Fragments and shipping lock",
+      "Installation records and impact data"
+    ],
+    "title": "Broken robot shipping lock"
+  },
+  "G01": {
+    "appearance": "The equipment side panel is locally dented, possibly in line with the outer punctures. Check internal clearance and load marks.",
+    "cause": "Concentrated impact or fork tine puncture may cause denting. Verify whether damage in each layer aligns along the same path.",
+    "risk": "Components behind the enclosure may have been loaded. Dent depth alone cannot establish function. Inspect appearance and operating condition separately.",
+    "action": "Photograph dent dimensions and position before any panel repair. Follow manufacturer procedures to assess internal inspection and testing.",
+    "evidence": [
+      "Scaled dent photographs from several angles",
+      "Opening heights and straight-line alignment across layers",
+      "Internal components and clearance photographs",
+      "Manufacturer inspection and functional test records"
+    ],
+    "title": "Dented equipment enclosure"
+  },
+  "G04": {
+    "appearance": "Reddish-brown spots and local coating changes appear on metal. Verify whether these are active corrosion or surface deposits.",
+    "cause": "High humidity, condensation or inadequate protection may promote corrosion. Rust spots alone cannot establish the water source or timing.",
+    "risk": "Sealing, joints and cleanliness may be affected. Assess the extent. Visible rust does not directly establish total functional failure.",
+    "action": "Photograph the distribution and close-ups before brushing or oiling. Ask the manufacturer to confirm materials, cleaning methods and inspection needs.",
+    "evidence": [
+      "Rust distribution and scale",
+      "Coating, joints and adjacent surfaces",
+      "Barrier bag, HIC and desiccant",
+      "Environmental and manufacturer inspection records"
+    ],
+    "title": "Rust on metal components"
+  },
+  "G05": {
+    "appearance": "Green and white deposits and discolouration appear around connector terminals. Qualified personnel must verify corrosion and any contact abnormalities.",
+    "cause": "Moisture, condensation or contaminants may cause corrosion. The cause and stage of occurrence require further verification.",
+    "risk": "Conductivity, insulation and signal stability may be affected. Premature energising may increase safety risks or cause further damage.",
+    "action": "Photograph original wiring and terminals. Do not disconnect, clean or energise first. Arrange de-energised inspection and preservation under manufacturer procedures.",
+    "evidence": [
+      "Terminals and wiring in their original positions",
+      "Close-ups of green and white deposits",
+      "HIC, condensation and barrier bag condition",
+      "Manufacturer electrical inspection and test records"
+    ],
+    "title": "Corrosion on electrical connector"
+  },
+  "G14": {
+    "appearance": "The enclosure may look normal while a procedural test reports failure. The display is illustrative and is not an actual fault code.",
+    "cause": "Internal connections, calibration drift or component loading may cause an anomaly. Rule out installation conditions and operating factors.",
+    "risk": "An intact crate does not rule out equipment damage, and a damaged crate does not necessarily mean damaged equipment. Hidden damage requires manufacturer inspection and supporting records.",
+    "action": "First assess condensation and corrosion risks, then evaluate energising under manufacturer procedures. Preserve test conditions, raw records and failure symptoms. Avoid repeated retries.",
+    "evidence": [
+      "Original test report and failure display",
+      "Test conditions, time and operating records",
+      "Manufacturer inspection and shipment baseline data",
+      "Original indicator and data logger records"
+    ],
+    "title": "Functional failure with no visible damage"
+  }
+}

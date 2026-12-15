@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t, getLang } from './i18n.js';
 
 const V = (a) => new THREE.Vector3(...a);
 let seed = 6157;
@@ -6,15 +7,17 @@ const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4
 const clamp = THREE.MathUtils.clamp;
 
 export function buildWorld(scene, renderer, mobile, hotspots) {
-  const layers = {}, parts = {}, variants = {}, textureCache = new Map();
+  const layers = {}, parts = {}, variants = {}, textureCache = new Map(), localizedTextures = [];
   const root = new THREE.Group(); scene.add(root);
   const makeLayer = name => { const g = new THREE.Group(); g.name = name; root.add(g); layers[name] = g; return g; };
   ['base','equipment','inner','moisture','foil','outerPE','cushioning','bracing','monitors','crate','straps','tarp','accessory'].forEach(makeLayer);
-  function canvasTexture(name, draw) {
+  function canvasTexture(name, draw, localized = false) {
     if (textureCache.has(name)) return textureCache.get(name);
     const c = document.createElement('canvas'); c.width = c.height = 512;
     draw(c.getContext('2d'),512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy()); textureCache.set(name,t); return t;
+    t.anisotropy = Math.min(4,renderer.capabilities.getMaxAnisotropy()); textureCache.set(name,t);
+    if(localized)localizedTextures.push(()=>{const context=c.getContext('2d');context.clearRect(0,0,512,512);draw(context,512);t.needsUpdate=true;});
+    return t;
   }
   const woodTex = canvasTexture('pine',(c,s) => {
     c.fillStyle='#b99a65'; c.fillRect(0,0,s,s);
@@ -49,7 +52,18 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function path(points,r,mat,parent=layers.equipment){const curve=new THREE.CatmullRomCurve3(points.map(V));return mesh(new THREE.TubeGeometry(curve,Math.max(6,points.length*5),r,7,false),mat,[0,0,0],parent);}
   function link(a,b,r,mat,parent){const av=V(a),bv=V(b);const m=cyl(av.clone().add(bv).multiplyScalar(.5).toArray(),r,av.distanceTo(bv),mat,parent);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),bv.sub(av).normalize());return m;}
   function decal(texture,pos,size,parent,axis='z',opacity=1){const mat=new THREE.MeshStandardMaterial({map:texture,transparent:true,opacity,roughness:.95,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});const m=mesh(new THREE.PlaneGeometry(...size),mat,pos,parent);if(axis==='x')m.rotation.y=Math.PI/2;if(axis==='nx')m.rotation.y=-Math.PI/2;return m;}
-  function labelTexture(key,lines,bg='#e2dfce',color='#252d2d') {return canvasTexture(key,c=>{c.fillStyle=bg;c.fillRect(0,0,512,512);c.strokeStyle=color;c.lineWidth=8;c.strokeRect(15,15,482,482);c.fillStyle=color;c.textAlign='center';lines.forEach((t,i)=>{c.font=`${i===0?'bold ':''}${lines.length>4?46:60}px sans-serif`;c.fillText(t,256,95+i*(340/Math.max(1,lines.length-1)));});});}
+  function labelTexture(key,bg='#e2dfce',color='#252d2d') {
+    return canvasTexture(key,c=>{
+      const copy=t('canvas')[key];
+      c.fillStyle=bg;c.fillRect(0,0,512,512);c.strokeStyle=color;c.lineWidth=8;c.strokeRect(15,15,482,482);c.fillStyle=color;c.textAlign='center';
+      copy.forEach((text,i)=>{
+        const weight=i===0?'bold ':'';let size=copy.length>4?46:60;
+        c.font=`${weight}${size}px sans-serif`;
+        if(c.measureText(text).width>460){size*=460/c.measureText(text).width;c.font=`${weight}${size}px sans-serif`;}
+        c.fillText(text,256,95+i*(340/Math.max(1,copy.length-1)));
+      });
+    },true);
+  }
   const byId=Object.fromEntries(hotspots.map(h=>[h.id,h]));
   function variant(id,layer,create) {
     const host=new THREE.Group(),normal=new THREE.Group(),damaged=new THREE.Group();layers[layer].add(host);host.add(normal,damaged);create(normal,false,byId[id].position);create(damaged,true,byId[id].position);
@@ -140,16 +154,16 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const handling=canvasTexture('handling',c=>{
     c.fillStyle='#26342be6';c.strokeStyle='#26342be6';c.lineWidth=10;c.lineCap='round';
     for(const x of [70,150]){c.beginPath();c.moveTo(x,175);c.lineTo(x,65);c.moveTo(x-30,100);c.lineTo(x,65);c.lineTo(x+30,100);c.stroke();}
-    c.font='25px sans-serif';c.fillText('此面朝上',49,220);
-    c.beginPath();c.arc(350,113,70,Math.PI,0);c.lineTo(280,113);c.fill();c.beginPath();c.moveTo(350,110);c.lineTo(350,182);c.quadraticCurveTo(350,205,326,190);c.stroke();c.fillText('保持乾燥',294,220);
+    c.font='25px sans-serif';c.fillText(t('canvas.up'),getLang()==='zh'?49:30,220,180);
+    c.beginPath();c.arc(350,113,70,Math.PI,0);c.lineTo(280,113);c.fill();c.beginPath();c.moveTo(350,110);c.lineTo(350,182);c.quadraticCurveTo(350,205,326,190);c.stroke();c.fillText(t('canvas.keepDry'),getLang()==='zh'?294:280,220,175);
     c.strokeRect(36,280,165,155);c.beginPath();c.moveTo(118,290);c.lineTo(118,420);c.moveTo(50,355);c.lineTo(188,355);c.stroke();c.beginPath();c.arc(118,355,47,0,Math.PI*2);c.stroke();
-    c.beginPath();c.moveTo(305,280);c.lineTo(305,325);c.quadraticCurveTo(350,372,395,325);c.lineTo(395,280);c.moveTo(350,350);c.lineTo(350,420);c.moveTo(321,423);c.lineTo(379,423);c.stroke();c.fillText('重心',90,480);c.fillText('易碎',328,480);
-  });
+    c.beginPath();c.moveTo(305,280);c.lineTo(305,325);c.quadraticCurveTo(350,372,395,325);c.lineTo(395,280);c.moveTo(350,350);c.lineTo(350,420);c.moveTo(321,423);c.lineTo(379,423);c.stroke();c.fillText(t('canvas.gravity'),getLang()==='zh'?90:30,480,190);c.fillText(t('canvas.fragile'),getLang()==='zh'?328:300,480,150);
+  },true);
   decal(handling,[-.61,2.06,1.13],[.85,.78],layers.crate);
   decal(handling,[-1.477,1.98,-.28],[.85,.8],layers.crate,'nx');
-  decal(labelTexture('id',['箱號','CR2026001','精密設備','請勿堆疊']),[.66,.87,1.127],[.47,.39],layers.crate);
-  decal(labelTexture('ippc',['IPPC','TW 000','HT']),[1.478,1.81,.35],[.45,.32],layers.crate,'x',.85);
-  const sling=labelTexture('sling',['吊掛點','↑  ↑','叉齒入口']);decal(sling,[-1.482,.58,-.59],[.38,.29],layers.crate,'nx',.8);
+  decal(labelTexture('id'),[.66,.87,1.127],[.47,.39],layers.crate);
+  decal(labelTexture('ippc'),[1.478,1.81,.35],[.45,.32],layers.crate,'x',.85);
+  const sling=labelTexture('sling');decal(sling,[-1.482,.58,-.59],[.38,.29],layers.crate,'nx',.8);
   // Packing straps and corner protectors, with a separated hanging strap.
   for(const x of [-.54,.92]){
     box([x,2.82,0],[.045,.012,2.37],steel,layers.straps);
@@ -210,10 +224,10 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function setTarpPose(closed){tarpClosed.visible=closed;tarpPulled.visible=!closed;}
   // Monitoring labels remain attached to a small inspection panel when exterior panels are removed.
   box([.43,1.56,1.084],[1.1,.40,.045],wood,layers.monitors);
-  variant('B01','monitors',(g,d)=>{decal(labelTexture('shock',['衝擊指示','ShockWatch','示例規格']),[.45,1.56,1.114],[.31,.31],g);detail(box([.45,1.56,1.122],[.15,.028,.008],d?red:painted,g));});
-  variant('B02','monitors',(g,d)=>{decal(labelTexture('tilt',['傾斜指示','TiltWatch','示例規格']),[.82,1.56,1.114],[.30,.31],g);for(const x of [.78,.85])detail(ball([x,1.56,1.126],.018,d?red:painted,g));});
-  variant('B03','monitors',(g,d)=>{if(!d)decal(labelTexture('backup',['監測標籤','示例']),[.07,1.56,1.115],[.29,.30],g);else{const residue=new THREE.MeshStandardMaterial({color:'#b4a477',roughness:.97,transparent:true,opacity:.72});detail(box([.07,1.56,1.118],[.25,.27,.008],residue,g));for(let i=0;i<8;i++)box([-.04+rand()*.23,1.44+rand()*.25,1.124],[.015,.02,.003],wood,g);}});
-  variant('B05','monitors',(g,d)=>{box([1.12,.65,.75],[.28,.18,.12],graphite,g);detail(decal(labelTexture(d?'loggerBad':'loggerGood',['資料記錄',d?'PEAK 12.4 g':'PEAK 0.2 g','示例數值'],'#111f28',d?'#ff7164':'#94cbb0'),[1.12,.65,.813],[.23,.13],g));for(const x of [1.04,1.20])cyl([x,.65,.82],.008,.006,steel,g,'z');});
+  variant('B01','monitors',(g,d)=>{decal(labelTexture('shock'),[.45,1.56,1.114],[.31,.31],g);detail(box([.45,1.56,1.122],[.15,.028,.008],d?red:painted,g));});
+  variant('B02','monitors',(g,d)=>{decal(labelTexture('tilt'),[.82,1.56,1.114],[.30,.31],g);for(const x of [.78,.85])detail(ball([x,1.56,1.126],.018,d?red:painted,g));});
+  variant('B03','monitors',(g,d)=>{if(!d)decal(labelTexture('backup'),[.07,1.56,1.115],[.29,.30],g);else{const residue=new THREE.MeshStandardMaterial({color:'#b4a477',roughness:.97,transparent:true,opacity:.72});detail(box([.07,1.56,1.118],[.25,.27,.008],residue,g));for(let i=0;i<8;i++)box([-.04+rand()*.23,1.44+rand()*.25,1.124],[.015,.02,.003],wood,g);}});
+  variant('B05','monitors',(g,d)=>{box([1.12,.65,.75],[.28,.18,.12],graphite,g);detail(decal(labelTexture(d?'loggerBad':'loggerGood','#111f28',d?'#ff7164':'#94cbb0'),[1.12,.65,.813],[.23,.13],g));for(const x of [1.04,1.20])cyl([x,.65,.82],.008,.006,steel,g,'z');});
   // Equipment: welded frame, removable panels, leveling feet and fasteners.
   for(const x of [-.91,.91])for(const z of [-.61,.61]){
     box([x,1.27,z],[.085,1.58,.085],painted);cyl([x,.51,z],.062,.09,darkSteel);cyl([x,.47,z],.09,.025,rubber);
@@ -253,7 +267,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   box([.76,1.16,.79],[.19,.11,.025],esd,layers.inner);
   // Screen and buttons on the operator console.
   box([.24,1.81,.75],[.63,.49,.13],graphite);box([.24,1.81,.82],[.57,.43,.02],rubber);
-  variant('G14','equipment',(g,d)=>{const screen=decal(labelTexture(d?'screenFail':'screenOK',['系統檢查',d?'△ 測試失敗':'✓ 待機就緒',d?'請依原廠程序':'安全評估完成','教學畫面'],'#102936',d?'#fa8a7c':'#86cbb5'),[.27,1.80,.835],[.49,.35],g);screen.userData.normalScreen=!d;});
+  variant('G14','equipment',(g,d)=>{const screen=decal(labelTexture(d?'screenFail':'screenOK','#102936',d?'#fa8a7c':'#86cbb5'),[.27,1.80,.835],[.49,.35],g);screen.userData.normalScreen=!d;});
   for(const [x,m] of [[.04,red],[.18,yellow],[.32,graphite],[.46,steel]])cyl([x,1.50,.78],.024,.025,m,layers.equipment,'z');
   // Anchor damage, shifted footprint, broken bracing and cushioning.
   variant('C01','bracing',(g,d)=>{box([-.86,.48,.96],[.18,.024,.14],steel,g);detail(cyl([-.86,d?.55:.505,.96],.022,.10,steel,g));detail(cyl([-.86,d?.605:.54,.96],.042,.025,darkSteel,g));});
@@ -281,10 +295,10 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const desiccant=new THREE.MeshStandardMaterial({color:'#e0d6b9',roughness:1});
   for(const x of [-.8,.8]){box([x,1.78,-.69],[.13,.21,.045],desiccant,layers.moisture);path([[x,1.9,-.69],[x,2.04,-.64]],.003,steel,layers.moisture);}
   variant('E02','moisture',(g,d)=>{
-    const pack=box([-.61,.62,.78],[.22,.13,.035],desiccant,g);if(d){pack.rotation.z=.22;box([-.61,.62,.802],[.12,.012,.002],graphite,g);const geo=new THREE.SphereGeometry(.009,7,5);const beads=new THREE.InstancedMesh(geo,desiccant,44);const m=new THREE.Matrix4();for(let i=0;i<44;i++){m.makeTranslation(-.61+(rand()-.5)*.52,.507+rand()*.013,.50+rand()*.26);beads.setMatrixAt(i,m);}g.add(beads);}else decal(labelTexture('dry',['乾燥劑','請勿食用']),[-.61,.62,.802],[.18,.10],g);
+    const pack=box([-.61,.62,.78],[.22,.13,.035],desiccant,g);if(d){pack.rotation.z=.22;box([-.61,.62,.802],[.12,.012,.002],graphite,g);const geo=new THREE.SphereGeometry(.009,7,5);const beads=new THREE.InstancedMesh(geo,desiccant,44);const m=new THREE.Matrix4();for(let i=0;i<44;i++){m.makeTranslation(-.61+(rand()-.5)*.52,.507+rand()*.013,.50+rand()*.26);beads.setMatrixAt(i,m);}g.add(beads);}else decal(labelTexture('dry'),[-.61,.62,.802],[.18,.10],g);
   });
   const hicMaterials=[];
-  variant('E04','moisture',(g,d)=>{detail(box([.30,1.48,.755],[.28,.21,.013],painted,g));decal(labelTexture('hic',['濕度指示','10 20 30','40 50 60']),[.30,1.48,.764],[.27,.20],g);for(let i=0;i<6;i++){const mat=new THREE.MeshStandardMaterial({color:d&&i<4?'#d897af':'#6589c8',roughness:.9});const spot=cyl([.23+(i%3)*.069,1.49-Math.floor(i/3)*.065,.772],.020,.008,mat,g,'z');if(d)hicMaterials.push(spot);}});
+  variant('E04','moisture',(g,d)=>{detail(box([.30,1.48,.755],[.28,.21,.013],painted,g));decal(labelTexture('hic'),[.30,1.48,.764],[.27,.20],g);for(let i=0;i<6;i++){const mat=new THREE.MeshStandardMaterial({color:d&&i<4?'#d897af':'#6589c8',roughness:.9});const spot=cyl([.23+(i%3)*.069,1.49-Math.floor(i/3)*.065,.772],.020,.008,mat,g,'z');if(d)hicMaterials.push(spot);}});
   bagSides(layers.inner,pe,1.022,.737,.51,2.21);
   box([.24,1.81,.846],[.65,.5,.012],esd,layers.inner);
   for(const x of [-.98,.98])box([x,2.10,.1],[.045,.06,.75],rubber,layers.inner);
@@ -295,7 +309,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('G05','equipment',(g,d)=>{box([.76,1.16,.73],[.17,.09,.05],graphite,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,steel,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:painted,g));}});
   // Accessory carton and a strapped document pouch on the same skid.
   box([1.22,.68,-.45],[.35,.48,.65],wood,layers.accessory);box([1.22,.93,-.45],[.36,.025,.66],freshWood,layers.accessory);box([1.22,.68,-.11],[.035,.49,.01],darkSteel,layers.accessory);
-  decal(labelTexture('accessories',['配件箱','文件請保留']),[1.22,.73,-.103],[.29,.22],layers.accessory);
+  decal(labelTexture('accessories'),[1.22,.73,-.103],[.29,.22],layers.accessory);
   box([1.22,.7,-.085],[.27,.24,.007],pe,layers.accessory);
   // Forklift scenario: a single straight trajectory through all five layers.
   const scenarioGroup=new THREE.Group();scene.add(scenarioGroup);scenarioGroup.visible=false;
@@ -341,5 +355,5 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function setHumidity(value){hicMaterials.forEach((m,i)=>m.material.color.set('#6589c8').lerp(new THREE.Color('#d897af'),clamp((value-(i+1)*10+7)/14,0,1)));}
   function setScenario(step){scenarioGroup.visible=step>=0;tine.position.x=step===0?-2.55:-1.52;}
   function updateHighlight(){if(selected&&variants[selected]){const v=variants[selected];selectBox.box.setFromObject(v.state?v.damaged:v.normal);}}
-  return {root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,updateHighlight};
+  return {refreshLanguage:()=>localizedTextures.forEach(redraw=>redraw()),root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,updateHighlight};
 }
