@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "pointsPerQuestion": 20,
+  "questions": [
+    {
+      "id": "Q01",
+      "zh": {
+        "q": "設備到貨時，木箱外觀沒有明顯損壞，但衝擊指示器或傾倒指示器已觸發，收貨人應該如何處理？",
+        "options": {
+          "A": "木箱外觀正常，可以直接簽收，不需進一步檢查。",
+          "B": "拍攝指示器及木箱外觀，於簽收單註記異常，通知相關窗口並安排進一步檢查。",
+          "C": "直接認定設備已經損壞，要求保險公司賠償。",
+          "D": "拆除已觸發的指示器，再繼續正常收貨程序。"
+        },
+        "explain": "指示器觸發代表可能曾發生符合其設定條件的衝擊或傾斜事件，但不代表設備必然受損。收貨人應保存指示器狀態、安裝位置及識別資訊，並完成異常簽收註記與通知。實際損害仍須透過進一步檢查確認。"
+      },
+      "answer": "B",
+      "en": {
+        "q": "Upon delivery, the wooden crate shows no obvious external damage, but the shock indicator or tilt indicator has been activated. What should the receiver do?",
+        "options": {
+          "A": "Accept the shipment without further inspection because the crate appears undamaged.",
+          "B": "Photograph the indicator and the crate, record the abnormality on the delivery receipt, notify the relevant parties, and arrange further inspection.",
+          "C": "Immediately conclude that the equipment is damaged and demand compensation from the insurer.",
+          "D": "Remove the activated indicator and continue the normal receiving procedure."
+        },
+        "explain": "An activated indicator suggests that an impact or tilting event meeting its activation conditions may have occurred, but it does not necessarily mean the equipment is damaged. The receiver should document the indicator status, installation location, and identification details, record the abnormality on the delivery receipt, and notify the relevant parties. Further inspection is required to determine whether actual damage has occurred."
+      }
+    },
+    {
+      "id": "Q02",
+      "zh": {
+        "q": "拆箱過程中，發現木箱破洞、緩衝材受損、PE 膜及鋁箔防潮袋破損，設備外殼亦有凹陷。下列哪一項處置最適當？",
+        "options": {
+          "A": "只拍攝設備凹陷，因為外包裝不是設備本體。",
+          "B": "立即丟棄受損包材，以便進行設備檢查。",
+          "C": "僅憑木箱破洞，直接認定事故原因及責任歸屬。",
+          "D": "逐層拍攝損害位置、方向及範圍，保存受損包材，並比對各層損害是否具有關聯。"
+        },
+        "explain": "不同包裝層的損害位置及方向，可能提供判斷事故機制的重要線索。應保存各層包材、照片及原始狀況，供公證人與相關專業人員進一步評估。損害位置相互吻合，不代表事故原因或責任歸屬已經確定。"
+      },
+      "answer": "D",
+      "en": {
+        "q": "During unpacking, a puncture is found in the wooden crate, together with damaged cushioning, torn PE film, a damaged moisture barrier bag, and a dent in the equipment enclosure. Which action is most appropriate?",
+        "options": {
+          "A": "Photograph only the equipment dent because the packaging is not part of the equipment.",
+          "B": "Immediately discard the damaged packaging to facilitate equipment inspection.",
+          "C": "Determine the cause of the incident and assign responsibility solely from the puncture in the crate.",
+          "D": "Photograph the location, direction, and extent of damage at each layer, retain the damaged packaging, and compare the damage patterns for possible connections."
+        },
+        "explain": "Damage locations and directions across different packaging layers may provide important clues about how an incident occurred. Retain the packaging materials, photographs, and evidence of their original condition for further assessment by cargo surveyors and other qualified professionals. Corresponding damage patterns do not, by themselves, establish the cause of an incident or determine responsibility."
+      }
+    },
+    {
+      "id": "Q03",
+      "zh": {
+        "q": "打開鋁箔防潮袋後，發現濕度指示卡的部分色點已經變色。下列哪一項判斷正確？",
+        "options": {
+          "A": "應依指示卡產品規格判讀，立即拍照並記錄開袋時間，再進一步確認設備是否受潮。",
+          "B": "濕度卡變色代表設備一定已經進水。",
+          "C": "濕度卡變色代表設備必須報廢。",
+          "D": "只要設備外觀沒有鏽蝕，就不需要記錄濕度卡狀態。"
+        },
+        "explain": "濕度指示卡變色可能表示曾達到相應的濕度指示條件，但不能單憑變色認定設備已進水或受損。開袋後的外部環境亦可能影響部分指示卡的判讀，因此應儘速拍照並記錄開袋時間。實際允收條件應依指示卡產品規格及設備原廠要求確認。"
+      },
+      "answer": "A",
+      "en": {
+        "q": "After opening the moisture barrier bag, some spots on the humidity indicator card have changed color. Which interpretation is correct?",
+        "options": {
+          "A": "Interpret the card according to its product specifications, immediately photograph it, record the opening time, and investigate whether the equipment has been affected by moisture.",
+          "B": "A color change proves that water has entered the equipment.",
+          "C": "A color change means the equipment must be scrapped.",
+          "D": "There is no need to document the humidity indicator card if the equipment shows no visible corrosion."
+        },
+        "explain": "A color change on a humidity indicator card may indicate that the corresponding humidity indication conditions have been reached, but it does not by itself establish water ingress or equipment damage. Exposure to ambient air after opening may also affect the interpretation of certain cards, so prompt photography and documentation of the opening time are important. Actual acceptance criteria should be confirmed against the card specifications and the equipment manufacturer's requirements."
+      }
+    },
+    {
+      "id": "Q04",
+      "zh": {
+        "q": "查看運輸衝擊記錄器時，發現曲線中出現明顯的衝擊峰值。下列哪一項處理方式最適當？",
+        "options": {
+          "A": "只截取最高峰值的畫面，其他數據不需保存。",
+          "B": "直接認定最高峰值就是造成設備損壞的事故。",
+          "C": "保存完整原始數據、時間紀錄及可取得的軸向資訊，並比對設備原廠規範與實際損害情形。",
+          "D": "只要木箱外觀正常，就可以忽略衝擊紀錄。"
+        },
+        "explain": "衝擊峰值可提供運輸環境及潛在異常事件的線索，但不能單憑峰值判定設備已受損。完整數據、時間紀錄及可取得的軸向資訊，有助於進一步分析可能的事故機制。仍須配合設備原廠規範及實際檢查結果進行評估。"
+      },
+      "answer": "C",
+      "en": {
+        "q": "A significant impact peak is observed in the transportation shock recorder data. Which action is most appropriate?",
+        "options": {
+          "A": "Capture only the highest peak and discard the remaining data.",
+          "B": "Immediately conclude that the highest peak caused the equipment damage.",
+          "C": "Preserve the complete original data, timestamps, and available directional information, and compare them with the equipment manufacturer's specifications and actual damage observations.",
+          "D": "Ignore the shock records if the wooden crate appears undamaged."
+        },
+        "explain": "An impact peak may provide clues about transportation conditions and potential abnormal events, but it does not by itself establish equipment damage. Complete data, timestamps, and available directional information can support further analysis of the possible incident mechanism. Assessment should also consider the equipment manufacturer's specifications and actual inspection findings."
+      }
+    },
+    {
+      "id": "Q05",
+      "zh": {
+        "q": "設備到貨時發現外箱破損及鋼帶斷裂，但設備內部狀況尚未確認。下列哪一項處置最適當？",
+        "options": {
+          "A": "先正常簽收，等設備安裝完成後再決定是否通知保險公司。",
+          "B": "在安全前提下拍照、註記簽收異常、保存包材，及時通知相關窗口，並依原廠程序及公證安排進行後續檢查。",
+          "C": "只要在簽收單寫上保留求償權利，就不需要再提出貨損通知。",
+          "D": "立即清除受損包材並修復設備，以加快安裝進度。"
+        },
+        "explain": "異常簽收、照片、原始包材及及時通知，均有助於保存理賠及後續追償所需的證據。簽收單上的保留文字不能取代正式貨損通知，也不會自動延長適用的求償期限。後續拆箱、檢查及必要減損措施，應兼顧安全、原廠程序與公證安排。"
+      },
+      "answer": "B",
+      "en": {
+        "q": "Upon delivery, the wooden crate is damaged and the steel strapping is broken, but the internal condition of the equipment has not yet been confirmed. Which action is most appropriate?",
+        "options": {
+          "A": "Accept the shipment without remarks and decide whether to notify the insurer after installation is completed.",
+          "B": "When safe to do so, take photographs, record the abnormalities on the delivery receipt, retain the packaging materials, promptly notify the relevant parties, and arrange further inspection in accordance with manufacturer procedures and cargo survey arrangements.",
+          "C": "Simply reserve the right to claim on the delivery receipt without issuing a formal notice of damage.",
+          "D": "Immediately discard the damaged packaging and repair the equipment to accelerate installation."
+        },
+        "explain": "Delivery remarks, photographs, original packaging materials, and prompt notification help preserve evidence for insurance claims and potential recovery actions. A reservation of rights on the delivery receipt does not replace formal notice of damage or automatically extend applicable claim deadlines. Further unpacking, inspection, and necessary loss mitigation measures should take account of safety, manufacturer procedures, and cargo survey arrangements."
+      }
+    }
+  ],
+  "tiers": [
+    {
+      "id": "RESULT_LOW",
+      "min": 0,
+      "max": 40,
+      "zh": {
+        "title": "建議加強複習",
+        "description": "建議重新瀏覽逐層拆箱檢查及事故劇本，特別注意異常簽收、證據保存與及時通知等重要程序，完成複習後再進行測驗。"
+      },
+      "en": {
+        "title": "Further Review Recommended",
+        "description": "Review the unpacking inspection stages and incident scenario, paying particular attention to delivery remarks, evidence preservation, and prompt notification. Retake the quiz after completing your review."
+      }
+    },
+    {
+      "id": "RESULT_MEDIUM",
+      "min": 60,
+      "max": 60,
+      "zh": {
+        "title": "具備基本觀念",
+        "description": "您已具備基本的到貨檢查觀念，但部分異常判讀或證據保全程序仍有加強空間。建議複習答錯的題目及相關檢查熱點。"
+      },
+      "en": {
+        "title": "Basic Understanding",
+        "description": "You have demonstrated a basic understanding of receiving inspection procedures, although some aspects of abnormality assessment or evidence preservation require further review. Revisit the questions answered incorrectly and the related inspection hotspots."
+      }
+    },
+    {
+      "id": "RESULT_HIGH",
+      "min": 80,
+      "max": 100,
+      "zh": {
+        "title": "已掌握核心觀念",
+        "description": "您已掌握高科技設備到貨檢查、異常辨識及證據保全的主要觀念。實際收貨時，仍應依設備原廠程序及相關理賠指引辦理。"
+      },
+      "en": {
+        "title": "Strong Understanding",
+        "description": "You have demonstrated a strong understanding of the key principles of equipment receiving inspection, abnormality identification, and evidence preservation. Actual receiving procedures should still follow the equipment manufacturer's instructions and relevant claims guidance."
+      }
+    }
+  ],
+  "labels": {
+    "quizTitle": {
+      "zh": "到貨檢查實務測驗",
+      "en": "Receiving Inspection Quiz"
+    },
+    "quizDescription": {
+      "zh": "完成五道情境題，檢視您對貨損辨識、證據保全及異常處置的理解。",
+      "en": "Complete five scenario questions to assess your understanding of cargo damage identification, evidence preservation, and appropriate response procedures."
+    },
+    "quizStart": {
+      "zh": "開始測驗",
+      "en": "Start Quiz"
+    },
+    "quizProgress": {
+      "zh": "第 {current} 題，共 {total} 題",
+      "en": "Question {current} of {total}"
+    },
+    "quizCorrect": {
+      "zh": "回答正確",
+      "en": "Correct"
+    },
+    "quizIncorrect": {
+      "zh": "回答錯誤",
+      "en": "Incorrect"
+    },
+    "quizCorrectAnswer": {
+      "zh": "正確答案",
+      "en": "Correct Answer"
+    },
+    "quizExplanation": {
+      "zh": "答案解析",
+      "en": "Explanation"
+    },
+    "quizNext": {
+      "zh": "下一題",
+      "en": "Next Question"
+    },
+    "quizFinish": {
+      "zh": "查看測驗結果",
+      "en": "View Results"
+    },
+    "quizResultTitle": {
+      "zh": "測驗結果",
+      "en": "Quiz Results"
+    },
+    "quizScore": {
+      "zh": "您的分數：{score}／100",
+      "en": "Your Score: {score}/100"
+    },
+    "quizCorrectCount": {
+      "zh": "答對 {correct} 題，共 {total} 題",
+      "en": "{correct} out of {total} questions answered correctly"
+    },
+    "quizRetry": {
+      "zh": "重新測驗",
+      "en": "Retake Quiz"
+    },
+    "quizExit": {
+      "zh": "返回檢查場景",
+      "en": "Return to Inspection"
+    }
+  },
+  "simulationNotes": {
+    "E04": {
+      "zh": "本濕度數值及色點變化均為虛構教學示意，並非實際量測結果或設備允收標準。",
+      "en": "The humidity values and color changes shown are fictional illustrations for educational purposes only. They do not represent actual measurements or equipment acceptance criteria."
+    },
+    "B05": {
+      "zh": "本衝擊曲線、峰值、時間及其他監測數據均為虛構教學示意，並非實際運輸紀錄、設備允收標準或事故鑑定結果。",
+      "en": "The impact curve, peak values, timestamps, and other monitoring data shown are fictional illustrations for educational purposes only. They do not represent actual transportation records, equipment acceptance criteria, or incident investigation findings."
+    }
+  },
+  "resultDisclaimer": {
+    "zh": "本測驗僅供教育及自我學習評估使用，測驗結果不代表專業資格、設備驗收合格或保險理賠責任之認定。",
+    "en": "This quiz is provided for educational purposes and self assessment only. The results do not constitute a professional qualification, equipment acceptance approval, or determination of insurance coverage or claim liability."
+  }
+}

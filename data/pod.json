@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "labels": {
+    "podTitle": {
+      "zh": "POD 簽收異常註記產生器",
+      "en": "POD Exception Remarks Generator"
+    },
+    "podDescription": {
+      "zh": "選擇實際觀察到的異常，產生中英文簽收註記，協助保存交貨時的貨物狀況紀錄。",
+      "en": "Select the abnormalities actually observed to generate delivery remarks in Chinese or English and help document the condition of the cargo at delivery."
+    },
+    "podDateTimeLabel": {
+      "zh": "日期及時間",
+      "en": "Date and Time"
+    },
+    "podDateTimePlaceholder": {
+      "zh": "請輸入實際觀察日期及時間",
+      "en": "Enter the actual observation date and time"
+    },
+    "podCrateLabel": {
+      "zh": "木箱編號",
+      "en": "Crate Number"
+    },
+    "podCratePlaceholder": {
+      "zh": "請輸入木箱編號",
+      "en": "Enter the crate number"
+    },
+    "podSelectLabel": {
+      "zh": "請選擇實際觀察到的異常（可複選）",
+      "en": "Select the abnormalities actually observed. Multiple selections are allowed."
+    },
+    "podDetailsLabel": {
+      "zh": "補充紀錄（選填）",
+      "en": "Additional Observations (Optional)"
+    },
+    "podDetailsPlaceholder": {
+      "zh": "請填寫異常位置、範圍或指示器序號等資訊",
+      "en": "Enter the location, extent, indicator serial number, or other relevant details"
+    },
+    "podPreview": {
+      "zh": "簽收註記預覽",
+      "en": "Delivery Remarks Preview"
+    },
+    "podOutputZh": {
+      "zh": "中文註記",
+      "en": "Chinese Remarks"
+    },
+    "podOutputEn": {
+      "zh": "英文註記",
+      "en": "English Remarks"
+    },
+    "podCopy": {
+      "zh": "一鍵複製",
+      "en": "Copy Remarks"
+    },
+    "podCopySuccess": {
+      "zh": "簽收註記已複製",
+      "en": "Delivery remarks copied."
+    },
+    "podCopyFailure": {
+      "zh": "無法自動複製，請手動選取並複製文字。",
+      "en": "Automatic copying is unavailable. Please select and copy the text manually."
+    },
+    "podReset": {
+      "zh": "清除全部內容",
+      "en": "Clear All"
+    },
+    "podExit": {
+      "zh": "返回檢查場景",
+      "en": "Return to Inspection"
+    }
+  },
+  "items": [
+    {
+      "id": "POD01",
+      "zh": {
+        "label": "木箱有穿刺破洞",
+        "text": "木箱有穿刺破洞"
+      },
+      "en": {
+        "label": "Puncture damage observed on the wooden crate",
+        "text": "Puncture damage observed on the wooden crate"
+      }
+    },
+    {
+      "id": "POD02",
+      "zh": {
+        "label": "木箱有裂痕或變形",
+        "text": "木箱有裂痕或變形"
+      },
+      "en": {
+        "label": "Cracks or deformation observed on the wooden crate",
+        "text": "Cracks or deformation observed on the wooden crate"
+      }
+    },
+    {
+      "id": "POD03",
+      "zh": {
+        "label": "鋼帶斷裂或鬆脫",
+        "text": "鋼帶斷裂或鬆脫"
+      },
+      "en": {
+        "label": "Steel strapping found broken or loose",
+        "text": "Steel strapping found broken or loose"
+      }
+    },
+    {
+      "id": "POD04",
+      "zh": {
+        "label": "防雨罩破損或脫落",
+        "text": "防雨罩破損或脫落"
+      },
+      "en": {
+        "label": "Protective rain cover found damaged or displaced",
+        "text": "Protective rain cover found damaged or displaced"
+      }
+    },
+    {
+      "id": "POD05",
+      "zh": {
+        "label": "衝擊指示器已觸發",
+        "text": "衝擊指示器已觸發"
+      },
+      "en": {
+        "label": "Shock indicator activated",
+        "text": "Shock indicator activated"
+      }
+    },
+    {
+      "id": "POD06",
+      "zh": {
+        "label": "傾倒指示器已觸發",
+        "text": "傾倒指示器已觸發"
+      },
+      "en": {
+        "label": "Tilt indicator activated",
+        "text": "Tilt indicator activated"
+      }
+    },
+    {
+      "id": "POD07",
+      "zh": {
+        "label": "緩衝材破損或明顯壓縮",
+        "text": "緩衝材破損或明顯壓縮"
+      },
+      "en": {
+        "label": "Cushioning material found damaged or visibly compressed",
+        "text": "Cushioning material found damaged or visibly compressed"
+      }
+    },
+    {
+      "id": "POD08",
+      "zh": {
+        "label": "PE 保護膜破損",
+        "text": "PE 保護膜破損"
+      },
+      "en": {
+        "label": "PE protective film found torn or damaged",
+        "text": "PE protective film found torn or damaged"
+      }
+    },
+    {
+      "id": "POD09",
+      "zh": {
+        "label": "鋁箔防潮袋破損",
+        "text": "鋁箔防潮袋破損"
+      },
+      "en": {
+        "label": "Moisture barrier bag found torn or damaged",
+        "text": "Moisture barrier bag found torn or damaged"
+      }
+    },
+    {
+      "id": "POD10",
+      "zh": {
+        "label": "濕度指示卡出現變色",
+        "text": "濕度指示卡出現變色"
+      },
+      "en": {
+        "label": "Color change observed on the humidity indicator card",
+        "text": "Color change observed on the humidity indicator card"
+      }
+    },
+    {
+      "id": "POD11",
+      "zh": {
+        "label": "設備外殼有明顯凹陷",
+        "text": "設備外殼有明顯凹陷"
+      },
+      "en": {
+        "label": "Visible dent observed on the equipment enclosure",
+        "text": "Visible dent observed on the equipment enclosure"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "heading": {
+        "zh": "交貨時外觀檢查",
+        "en": "At delivery (external inspection)"
+      },
+      "ids": [
+        "POD01",
+        "POD02",
+        "POD03",
+        "POD04",
+        "POD05",
+        "POD06"
+      ]
+    },
+    {
+      "heading": {
+        "zh": "拆箱過程發現",
+        "en": "Found during unpacking"
+      },
+      "ids": [
+        "POD07",
+        "POD08",
+        "POD09",
+        "POD10",
+        "POD11"
+      ]
+    }
+  ],
+  "podObservationNotice": {
+    "zh": "請僅選擇實際觀察到的異常，不應依據推測或尚未確認的設備內部狀況填寫。若異常於簽收後的拆箱過程才發現，應另行記錄實際發現時間，並依適用程序提出補充貨損通知，不應追溯填寫為交貨當時已發現的異常。",
+    "en": "Select only abnormalities that have actually been observed. Do not include assumptions or unconfirmed internal equipment conditions. If an abnormality is discovered during unpacking after delivery has been acknowledged, record the actual discovery time separately and provide a supplementary notice of damage in accordance with applicable procedures. Do not present it as an observation made at delivery."
+  },
+  "podEmptySelection": {
+    "zh": "請至少選擇一項實際觀察到的異常，以產生簽收註記。",
+    "en": "Select at least one abnormality that has actually been observed to generate delivery remarks."
+  },
+  "podMissingDateTime": {
+    "zh": "請填寫實際觀察異常的日期及時間。",
+    "en": "Enter the actual date and time when the abnormalities were observed."
+  },
+  "podMissingCrateNo": {
+    "zh": "請填寫木箱編號，以利識別貨物及保存紀錄。",
+    "en": "Enter the crate number to identify the cargo and maintain accurate records."
+  },
+  "podNotificationReminder": {
+    "zh": "完成異常簽收註記後，仍應依適用程序及時通知保險經紀人、保險公司、運送人及其他相關窗口，並保存照片、原始包材、監測紀錄及相關文件。簽收註記不能取代正式貨損通知，也不會自動延長適用的通知或求償期限。",
+    "en": "After recording the delivery exceptions, promptly notify the insurance broker, insurer, carrier, and other relevant parties in accordance with applicable procedures. Retain photographs, original packaging materials, monitoring records, and relevant documents. Delivery remarks do not replace formal notice of damage or automatically extend applicable notification or claim deadlines."
+  },
+  "podDisclaimer": {
+    "zh": "本工具僅供教育及一般文字範本參考，不構成法律意見、保險理賠意見、事故責任認定或理賠承諾。使用者應依實際觀察情形確認並修正產生的內容。實際權利義務、通知期限、求償程序及設備檢查與處置方式，應依適用法令、保單條款、運送契約，以及設備原廠或公證人於其專業範圍內提供的指示辦理。",
+    "en": "This tool is provided for educational purposes and general wording reference only. It does not constitute legal advice, insurance claims advice, a determination of liability, or a commitment to insurance compensation. Users should review and revise the generated remarks according to their actual observations. Applicable rights, obligations, notification deadlines, claim procedures, equipment inspection, and handling measures remain subject to applicable laws, insurance policy terms, transportation contracts, and instructions provided by the equipment manufacturer or cargo surveyor within their respective professional scope."
+  },
+  "template": {
+    "zh": {
+      "id": "POD_TEMPLATE_ZH",
+      "dateTime": "日期及時間：{dateTime}。",
+      "crateNo": "木箱編號：{crateNo}。",
+      "group1": "交貨時經外觀檢查，發現下列異常：{group1}。",
+      "group2": "拆箱過程中發現下列異常：{group2}。",
+      "details": "補充紀錄：{details}。",
+      "footer": "本次僅依當時可觀察之貨物外觀狀況簽收，未經完整檢查之內容物狀況及實際損害範圍尚待進一步確認，保留相關求償權利。"
+    },
+    "en": {
+      "id": "POD_TEMPLATE_EN",
+      "dateTime": "Date and time: {dateTime}.",
+      "crateNo": "Crate No.: {crateNo}.",
+      "group1": "The following abnormalities were observed during external inspection at delivery: {group1}.",
+      "group2": "The following abnormalities were found during unpacking: {group2}.",
+      "details": "Additional observations: {details}.",
+      "footer": "Receipt is acknowledged based solely on the externally observable condition of the cargo at the time of receipt. The condition of any contents not fully inspected and the extent of any damage remain subject to further inspection. All rights and remedies are reserved."
+    }
+  }
+}
