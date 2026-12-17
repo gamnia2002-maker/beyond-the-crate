@@ -8,7 +8,11 @@
 
 v1.3 開發中，位於 release/v1.3，尚未上線，待夥計審核及 Gary 核准。
 
-Codex 用量：待補
+Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（含快取輸入共 1,043,965）。Claude Code 0%。執行到 10 萬 token 檢查點時停止，等待夥計評估。
+
+實測（Chromium 375 × 667）：有效 3D 顯示高度中文由 236 px 增至 405 px，英文由 162 px 增至 391 px。Playwright 六個專案 126 項通過、6 項依設計略過，qa/verify-v11.mjs 在 390 及 1440 皆通過。
+
+待修問題：375 × 667 英文版副標題第二行與右上語言切換鈕重疊。
 
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
