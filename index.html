@@ -24,6 +24,8 @@
         <button id="guide-button"><span aria-hidden="true">ⓘ</span> <span class="desktop-label" data-i18n="guide">到貨檢查重點</span><span class="mobile-label" data-i18n="guideShort">檢查重點</span></button>
         <button id="quiz-open" type="button" data-testid="quiz-open" data-i18n="openQuiz"></button>
         <button id="pod-open" type="button" data-testid="pod-open" data-i18n="openPod"></button>
+        <button id="evidence-open" type="button" data-testid="evidence-open"></button>
+        <button id="report-open" type="button" data-testid="report-open"></button>
       </nav>
     </header>
     <div id="marker-layer" aria-label="損傷熱點" data-i18n-aria-label="markers"><svg id="scenario-leaders" aria-hidden="true"></svg></div>
@@ -43,7 +45,7 @@
     <aside id="info-panel" class="info-panel glass" hidden aria-label="熱點詳細說明" data-i18n-aria-label="panel">
       <div class="sheet-handle"><button id="collapse-panel" aria-label="收合或展開內容" data-i18n-aria-label="collapse"><span></span></button></div>
       <div class="panel-heading"><div><span id="hotspot-id" class="eyebrow accent"></span><span id="severity" class="status-tag" data-i18n="exception">檢查異常</span></div><button id="close-panel" class="icon-button" aria-label="關閉熱點說明" data-i18n-aria-label="closeHotspot">×</button></div>
-      <div class="panel-scroll" id="panel-scroll"><h2 id="hotspot-title"></h2><p id="hotspot-english" class="english"></p><div class="state-control"><span data-i18n="comparison">外觀比較</span><div class="segmented"><button id="normal-state" aria-pressed="false" data-i18n="normal">正常</button><button id="damaged-state" aria-pressed="true" data-i18n="damaged">受損</button></div></div><div id="hotspot-content"></div><div id="related-hotspots"></div><p class="disclaimer" data-i18n="smallDisclaimer">教學示意，實際以原廠包裝規範與允收標準為準。</p></div>
+      <div class="panel-scroll" id="panel-scroll"><h2 id="hotspot-title"></h2><p id="hotspot-english" class="english"></p><div class="state-control"><span data-i18n="comparison">外觀比較</span><div class="segmented"><button id="normal-state" aria-pressed="false" data-i18n="normal">正常</button><button id="damaged-state" aria-pressed="true" data-i18n="damaged">受損</button></div></div><div id="hotspot-content"></div><div id="related-hotspots"></div><section id="hotspot-evidence" class="info-section" data-testid="hotspot-evidence"></section><p class="disclaimer" data-i18n="smallDisclaimer">教學示意，實際以原廠包裝規範與允收標準為準。</p></div>
     </aside>
     <div id="modal" class="modal" hidden><section class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-heading"><div><p class="eyebrow accent" id="modal-kicker"></p><h2 id="modal-title"></h2></div><button id="close-modal" class="icon-button" aria-label="關閉" data-i18n-aria-label="close">×</button></div><div id="modal-content" class="modal-content"></div></section></div>
     <div id="quiz-overlay" class="modal tool-overlay" hidden>
@@ -128,12 +130,39 @@
         </div>
       </section>
     </div>
+    <div id="evidence-overlay" class="modal tool-overlay" hidden>
+      <section class="modal-card glass" role="dialog" aria-labelledby="evidence-heading" data-testid="evidence-panel">
+        <div class="modal-heading"><h2 id="evidence-heading"></h2><button class="icon-button" data-tool-close type="button">×</button></div>
+        <div id="evidence-content" class="modal-content tool-content"></div>
+      </section>
+    </div>
+    <div id="report-overlay" class="modal tool-overlay" hidden>
+      <section class="modal-card glass" role="dialog" aria-labelledby="report-heading" data-testid="report-panel">
+        <div class="modal-heading"><h2 id="report-heading"></h2><button class="icon-button" data-tool-close data-i18n-aria-label="closePanel" type="button">×</button></div>
+        <div id="report-content" class="modal-content tool-content">
+          <form id="report-editor" autocomplete="off"></form>
+          <div id="report-print-root"></div>
+        </div>
+      </section>
+    </div>
+    <div id="disclaimer-overlay" class="modal tool-overlay" hidden>
+      <section class="modal-card glass" role="dialog" aria-labelledby="full-disclaimer-title" data-testid="full-disclaimer">
+        <div class="modal-heading"><h2 id="full-disclaimer-title"></h2></div>
+        <div class="modal-content tool-content">
+          <p data-testid="full-simulation-disclaimer" data-i18n="simulationDisclaimer"></p>
+          <p data-testid="full-bottom-disclaimer" data-i18n="bottomDisclaimer"></p>
+          <button id="disclaimer-close" type="button"></button>
+        </div>
+      </section>
+    </div>
     <section id="scenario-panel" class="scenario-panel glass" hidden aria-label="事故劇本" data-i18n-aria-label="scenario"><div class="scenario-heading"><span class="eyebrow accent" data-i18n="scenarioHeading">事故劇本：堆高機穿刺</span><button id="exit-scenario" class="icon-button" aria-label="離開事故劇本" data-i18n-aria-label="exitScenario">×</button></div><div id="scenario-chain" class="scenario-chain"></div><h2 id="scenario-title"></h2><p id="scenario-caption"></p><div class="scenario-controls"><button id="scenario-prev" data-i18n="prev">上一步</button><button id="scenario-play" aria-pressed="false" data-i18n="play">自動播放</button><button id="scenario-next" data-i18n="next">下一步</button></div></section>
     <div id="intro-controls" hidden><span data-i18n="intro">從包裝，讀出運送的線索</span><button id="skip-intro"><span data-i18n="skip">略過</span> <span aria-hidden="true">↗</span></button></div>
     <div id="loading"><div class="loading-mark">◇</div><p class="eyebrow accent" data-i18n="loadingGuide">互動到貨檢查指南</p><h2>BEYOND THE CRATE</h2><p data-i18n="tagline">看見損害・理解風險・保存證據</p><div class="loading-track"><span></span></div><p id="loading-status" data-i18n="loading">正在建立包裝與設備模型</p></div>
     <footer id="scene-footer">
       <p class="simulation-disclaimer" data-i18n="simulationDisclaimer"></p>
       <p id="bottom-disclaimer" data-testid="bottom-disclaimer" data-i18n="bottomDisclaimer">本頁內容僅供教育與一般參考，不構成保險、法律或理賠專業意見；實際保險責任以保單條款及個案事實認定為準。畫面中之數值與情境均為示範。</p>
+      <p id="compact-disclaimer" data-testid="compact-disclaimer"></p>
+      <button id="disclaimer-toggle" type="button" data-testid="disclaimer-toggle" aria-controls="disclaimer-overlay" aria-expanded="false"></button>
       <p class="credit" data-testid="credit" data-i18n="authorCredit">Gary Chen</p>
     </footer>
   </main>

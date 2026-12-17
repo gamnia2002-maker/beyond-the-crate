@@ -6,6 +6,9 @@
   "description": "BEYOND THE CRATE interactive arrival inspection guide (static site)",
   "scripts": {
     "serve": "python3 -m http.server 8123",
+    "build:evidence": "node tools/build-evidence.mjs",
+    "test:small": "playwright test --project=chromium-small --project=webkit-small",
+    "test:evidence-data": "node --test tests/evidence-data.test.mjs",
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium-desktop --project=chromium-mobile",
     "test:webkit": "playwright test --project=webkit-desktop --project=webkit-iphone",

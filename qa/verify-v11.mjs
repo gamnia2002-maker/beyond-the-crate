@@ -82,12 +82,12 @@ globalThis.location={search:process.argv[3]||''};
 const stored=new Map(process.argv[4]?[['btc-lang',process.argv[4]]]:[]);
 globalThis.localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v)};
 if(process.argv[5]==='blocked')globalThis.localStorage={getItem(){throw Error('unavailable');},setItem(){throw Error('unavailable');}};
-globalThis.matchMedia=q=>({matches:q.includes('reduce')||(q.includes('max-width')||q.includes('coarse'))&&innerWidth<701});
+globalThis.matchMedia=q=>({addEventListener(){},matches:q.includes('reduce')||(q.includes('max-width')||q.includes('coarse'))&&innerWidth<701});
 globalThis.addEventListener=()=>{};globalThis.requestAnimationFrame=()=>{};
 globalThis.fetch=async name=>({ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,name),'utf8'))});
 const threeURL=pathToFileURL(path.join(root,'vendor/three.module.js')).href;
-for(const name of ['i18n','quiz','pod']){
-  const code=fs.readFileSync(path.join(root,`js/${name}.js`),'utf8').replace("from './i18n.js'","from './i18n.mjs'");
+for(const name of ['i18n','quiz','pod','evidence','report']){
+  const code=fs.readFileSync(path.join(root,`js/${name}.js`),'utf8').replace(/from '\.\/(i18n|evidence|pod)\.js'/g,(_,module)=>`from './${module}.mjs'`);
   fs.writeFileSync(path.join(temp,`${name}.mjs`),code);
 }
 let sceneCode=fs.readFileSync(path.join(root,'js/scene.js'),'utf8').replace("from 'three'",`from '${threeURL}'`).replace("from './i18n.js'",`from '${url('i18n.mjs')}'`);
@@ -96,7 +96,7 @@ fs.writeFileSync(path.join(temp,'scene.mjs'),sceneCode);
 const rendererStub=`import * as REAL from '${threeURL}';
 const THREE={...REAL,WebGLRenderer:class{constructor(){this.domElement=document.createElement('canvas');this.shadowMap={};this.capabilities={getMaxAnisotropy:()=>4};}setPixelRatio(){}setSize(){}render(scene,camera){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);}}};`;
 let mainCode=fs.readFileSync(path.join(root,'main.js'),'utf8').replace("import * as THREE from 'three';",rendererStub).replace("import { OrbitControls } from './vendor/OrbitControls.js';",'class OrbitControls{constructor(camera){this.camera=camera;this.target=new THREE.Vector3();}addEventListener(){}update(){this.camera.lookAt(this.target);}}').replace("from './js/scene.js'",`from '${url('scene.mjs')}'`).replace("from './js/i18n.js'",`from '${url('i18n.mjs')}'`);
-mainCode=mainCode.replace(/from '\.\/js\/(quiz|pod)\.js'/g,(_,name)=>`from '${url(name+'.mjs')}'`);
+mainCode=mainCode.replace(/from '\.\/js\/(quiz|pod|evidence|report)\.js'/g,(_,name)=>`from '${url(name+'.mjs')}'`);
 mainCode+='\nwindow.__qa={get world(){return world;},camera,controls,state,get cameraTween(){return cameraTween;},get layerTween(){return layerTween;},get autoTime(){return autoTime;},tick};';
 fs.writeFileSync(path.join(temp,'main.mjs'),mainCode);
 await import(url('main.mjs'));

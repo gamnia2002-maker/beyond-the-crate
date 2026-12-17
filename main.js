@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { createQuiz } from './js/quiz.js';
 import { createPod } from './js/pod.js';
+import { createCompactDisclaimer, createEvidence } from './js/evidence.js';
+import { createReport } from './js/report.js';
 import { buildWorld } from './js/scene.js';
 import { t, getLang, setLanguage, applyStaticText } from './js/i18n.js';
 
@@ -30,7 +32,7 @@ const scene = new THREE.Scene();scene.background = new THREE.Color('#18232d');sc
 const camera = new THREE.PerspectiveCamera(mobile?43:39,innerWidth/innerHeight,.08,100);
 let renderer,world,hotspots,hotspotsEn,byId,markers=[],cameraTween=null,layerTween=null,introStart=0,frame=0,autoTime=0;
 const clock = new THREE.Clock();
-let quiz, pod, quizData, activeTool = null;
+let quiz, pod, quizData, evidence, report, compactDisclaimer, activeTool = null;
 try {
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));renderer.setSize(innerWidth,innerHeight);
@@ -190,6 +192,7 @@ function updateHotspotText() {
   $('related-hotspots').querySelectorAll('[data-hotspot]').forEach(b=>b.textContent=`${b.dataset.hotspot} ${hotspotTitle(byId[b.dataset.hotspot])}`);
   const note = $('hotspot-content').querySelector('.simulation-note');
   if (note) note.textContent = `${t('fictionalData')} · ${quizData.simulationNotes[h.id][getLang()]}`;
+  evidence.renderHotspot(h.id);
   updateStateToggle();
 }
 function updateScenarioText() {
@@ -221,7 +224,7 @@ function setLang(lang) {
   if(world){
     updateStageText();updateHotspotText();updateScenarioText();updateModalText();
     markers.forEach(({h,button},i)=>button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`));
-    quiz.render();pod.render();
+    quiz.render();pod.render();evidence.render();report.render();compactDisclaimer.render();
     world.refreshLanguage();syncLayout();render();
   }
   return getLang();
@@ -349,7 +352,9 @@ function tick() {
   controlsChanged = false;
 }
 function showTool(kind, open) {
+  if (open) compactDisclaimer.close();
   if (!open && activeTool !== kind) return;
+  const previousTool = activeTool;
   if (activeTool) $(`${activeTool}-overlay`).hidden = true;
   activeTool = open ? kind : null;
   document.body.classList.toggle('tool-open', open);
@@ -360,6 +365,7 @@ function showTool(kind, open) {
     showModal(null);
     const overlay = $(`${kind}-overlay`);
     overlay.hidden = false;
+    if (kind === 'report' && previousTool !== kind) report.open();
     overlay.querySelector('[data-tool-close]').focus({ preventScroll: true });
   } else $(`${kind}-open`).focus({ preventScroll: true });
 }
@@ -374,7 +380,7 @@ function bindUI(){
   $('normal-state').addEventListener('click',()=>setDamaged(state.selected,false));$('damaged-state').addEventListener('click',()=>setDamaged(state.selected,true));
   $('collapse-panel').addEventListener('click',()=>{$('info-panel').classList.toggle('collapsed');cameraOffset();render();});
   $('scenario-button').addEventListener('click',()=>{setScenario(0);if(!reduced){state.playing=true;autoTime=0;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}});$('exit-scenario').addEventListener('click',()=>exitScenario());$('scenario-prev').addEventListener('click',()=>setScenario(state.scenario-1));$('scenario-next').addEventListener('click',()=>setScenario(state.scenario+1));$('scenario-play').addEventListener('click',()=>{state.playing=!state.playing;autoTime=0;$('scenario-play').textContent=t(state.playing?'pause':'play');$('scenario-play').setAttribute('aria-pressed',String(state.playing));});
-  for (const kind of ['quiz', 'pod']) {
+  for (const kind of ['quiz', 'pod', 'evidence', 'report']) {
     const overlay = $(`${kind}-overlay`);
     $(`${kind}-open`).addEventListener('click', () => showTool(kind, true));
     overlay.querySelectorAll('[data-tool-close]').forEach(button => {
@@ -384,24 +390,35 @@ function bindUI(){
       if (event.target === overlay) showTool(kind, false);
     });
   }
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(activeTool)showTool(activeTool,false);else if(state.modal)showModal(null);else if(state.scenario>=0)exitScenario();else closePanel();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(compactDisclaimer.close())return;if(activeTool)showTool(activeTool,false);else if(state.modal)showModal(null);else if(state.scenario>=0)exitScenario();else closePanel();}});
   // Keyboard focus stays inside the modal; all model controls remain available after closing it.
   $('modal').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const buttons=[...$('modal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 }
 window.addEventListener('resize',()=>{mobile=matchMedia('(max-width: 700px)').matches;camera.aspect=innerWidth/innerHeight;camera.fov=mobile?43:39;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));controls.enablePan=!phone;if(world){if(state.scenario>=0)moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);else{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],true,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());}}});
 async function start(){
-  const responses = await Promise.all(['hotspots', 'hotspots.en', 'quiz', 'pod'].map(name => fetch(`./data/${name}.json`)));
+  const responses = await Promise.all(['hotspots', 'hotspots.en', 'quiz', 'pod', 'evidence'].map(name => fetch(`./data/${name}.json`)));
   if (responses.some(response => !response.ok)) throw new Error(t('dataError'));
-  let podData;
-  [hotspots, hotspotsEn, quizData, podData] = await Promise.all(responses.map(response => response.json()));
+  let podData, evidenceData;
+  [hotspots, hotspotsEn, quizData, podData, evidenceData] = await Promise.all(responses.map(response => response.json()));
   byId = Object.fromEntries(hotspots.map(h => [h.id, h]));
   quiz = createQuiz(quizData);
   pod = createPod(podData);
+  const showEvidence = open => showTool('evidence', open);
+  const showReport = open => showTool('report', open);
+  evidence = createEvidence(evidenceData, showEvidence, showReport);
+  report = createReport(evidenceData, evidence, pod, phone);
+  compactDisclaimer = createCompactDisclaimer(evidenceData.ui);
   world=buildWorld(scene,renderer,phone,hotspots);hotspots.forEach((h,i)=>{state.damaged[h.id]=true;const button=document.createElement('button');button.className='marker';button.setAttribute('data-id',h.id);button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`);const span=document.createElement('span');span.textContent=i+1;button.appendChild(span);button.addEventListener('click',()=>openHotspot(h.id,false));$('marker-layer').appendChild(button);markers.push({h,button});});
   for(const id of chain){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.id=`scenario-leader-${id}`;$('scenario-leaders').appendChild(path);}
   bindUI();showClosed();
   window.__app={setLang,getLang,skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null),
-    showQuiz:bool=>showTool('quiz',bool),showPod:bool=>showTool('pod',bool),quizState:quiz.state,podState:pod.state};
+    showQuiz:bool=>showTool('quiz',bool),showPod:bool=>showTool('pod',bool),quizState:quiz.state,podState:pod.state,
+    showEvidence,showReport,evidenceState:evidence.state,reportText:report.text,setEvidenceStatus:evidence.setStatus,
+    setCamera(position,target){
+      cameraTween=null;camera.clearViewOffset();camera.updateProjectionMatrix();
+      controls.autoRotate=false;controls.minDistance=.35;
+      camera.position.copy(vec(position));controls.target.copy(vec(target));controls.update();render();
+    }};
   renderer.render(scene,camera);window.__ready=true;$('loading').classList.add('dismissed');
   if(reduced)skipIntro();else{state.intro=true;introStart=performance.now();}
   requestAnimationFrame(tick);

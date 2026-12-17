@@ -2,7 +2,7 @@ import { getLang } from './i18n.js';
 
 const languages = ['zh', 'en'];
 
-async function copyText(text) {
+export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -56,22 +56,38 @@ export function createPod(data) {
   const selected = () => items.filter(({ id }) => checkboxes.get(id).input.checked);
   const input = id => $(id).value.trim();
 
-  function compose(lang, selection, dateTime, crateNo, details) {
-    if (!selection.length || !dateTime || !crateNo) return '';
-    const parts = template[lang];
-    const sentences = [
-      parts.dateTime.replace('{dateTime}', () => dateTime),
-      parts.crateNo.replace('{crateNo}', () => crateNo)
-    ];
-    groups.forEach(({ ids }, i) => {
+  function findings(lang, selection) {
+    return groups.map(({ ids }, i) => {
       const observed = selection.filter(({ id }) => ids.includes(id));
-      if (!observed.length) return;
+      if (!observed.length) return '';
       const key = `group${i + 1}`;
       const text = observed.map(item => item[lang].text).join(lang === 'zh' ? '；' : '; ');
-      sentences.push(parts[key].replace(`{${key}}`, () => text));
+      return template[lang][key].replace(`{${key}}`, () => text);
     });
-    if (details) sentences.push(parts.details.replace('{details}', () => details));
-    return [...sentences, parts.footer].join(lang === 'zh' ? '' : ' ');
+  }
+
+  function recordParts(lang, dateTime, crateNo, details) {
+    const parts = template[lang];
+    return {
+      identity: [parts.dateTime.replace('{dateTime}', () => dateTime), parts.crateNo.replace('{crateNo}', () => crateNo)],
+      details: details ? parts.details.replace('{details}', () => details) : '',
+      footer: parts.footer
+    };
+  }
+
+  function compose(lang, selection, dateTime, crateNo, details) {
+    if (!selection.length || !dateTime || !crateNo) return '';
+    const parts = recordParts(lang, dateTime, crateNo, details);
+    return [...parts.identity, ...findings(lang, selection), parts.details, parts.footer].filter(Boolean).join(lang === 'zh' ? '' : ' ');
+  }
+
+  function reportSnapshot() {
+    const selection = selected();
+    if (!selection.length || !input('pod-datetime') || !input('pod-crate')) return null;
+    return Object.fromEntries(languages.map(lang => [lang, {
+      ...recordParts(lang, $('pod-datetime').value, $('pod-crate').value, $('pod-details').value),
+      findings: findings(lang, selection)
+    }]));
   }
 
   function renderStatus() {
@@ -149,7 +165,7 @@ export function createPod(data) {
 
   render();
   return {
-    render,
+    render, reportSnapshot,
     state: () => ({
       selectedIds: selected().map(({ id }) => id),
       text: $(`pod-output-${getLang()}`).value,

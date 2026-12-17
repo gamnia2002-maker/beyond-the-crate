@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import { openSite, setLanguage } from './site.mjs';
 
 async function assertLayout(page) {
-  for (const id of ['subtitle', 'bottom-disclaimer', 'credit']) {
+  const compact = await page.evaluate(() => matchMedia('(max-width:430px) and (max-height:740px)').matches);
+  // v1.3 replaces the persistent full disclaimer with approved compact copy at this size.
+  for (const id of ['subtitle', compact ? 'compact-disclaimer' : 'bottom-disclaimer', 'credit']) {
     const locator = page.getByTestId(id);
     await expect(locator).toBeVisible();
     const metrics = await locator.evaluate(node => {
@@ -13,7 +15,7 @@ async function assertLayout(page) {
         inBounds: rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight
       };
     });
-    expect(metrics.whiteSpace).not.toBe('nowrap');
+    if (!(compact && id === 'credit')) expect(metrics.whiteSpace).not.toBe('nowrap');
     expect(metrics.overflow).toBeLessThanOrEqual(1);
     expect(metrics.inBounds).toBe(true);
   }

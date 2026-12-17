@@ -4,7 +4,11 @@
 
 本專案是高科技設備到貨檢查的互動教材。使用者可透過七層拆箱、31 個熱點與事故劇本，練習辨識異常、保存證據及記錄收貨當時的觀察。v1.2 加入實務測驗與 POD 簽收異常註記產生器，並調整手機版標題及底部聲明的排版。
 
-目前版本為 v1.2，狀態為 v1.2 已上線（2026-12-16 臺北時間）。Gary 已核准雙語測驗及 POD 文案，夥計已核准合併與上線，`release/v1.2` 已合併至 `main`。上線前改採 Playwright 在 Chromium 與 WebKit（含 iPhone 390 × 844）測試通過作為發布條件，不另設預覽站。
+正式版本 v1.2 已上線（2026-12-16 臺北時間）。Gary 已核准雙語測驗及 POD 文案，夥計已核准合併與上線，`release/v1.2` 已合併至 `main`。上線前改採 Playwright 在 Chromium 與 WebKit（含 iPhone 390 × 844）測試通過作為發布條件，不另設預覽站。
+
+v1.3 開發中，位於 release/v1.3，尚未上線，待夥計審核及 Gary 核准。
+
+Codex 用量：待補
 
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
@@ -18,14 +22,22 @@
 | `main.js` | 載入資料，管理層級、運鏡、熱點、透視、事故劇本、面板及 `window.__app`。 |
 | `js/scene.js` | 程序化建立模型、材質、損傷變體及事故路徑。 |
 | `js/i18n.js` | 管理語言偏好，以及共用介面、導覽、劇本與畫布標籤的雙語文字。 |
+| `js/evidence.js` | 現場取證清單、檢查狀態、備註、熱點指引、拍攝圖卡及精簡聲明。 |
+| `js/report.js` | 到貨檢查紀錄、POD 分組匯入、列印版面及純文字複製。 |
 | `js/quiz.js` | 根據選項 ID 判分，顯示解析及結果，保留語言切換前的作答進度。 |
 | `js/pod.js` | 組合兩組異常及使用者輸入，更新雙語預覽，處理輸入驗證、清除及複製。 |
 | `data/hotspots.json`、`data/hotspots.en.json` | 熱點位置、鏡頭及教學文字。英文內容以熱點 ID 對應。 |
 | `data/quiz.json` | Q01 至 Q05 的雙語題目、選項、答案 ID、解析、分級及 E04 和 B05 的數值說明。 |
+| `data/evidence.json` | v1.3 核准雙語文案，由網站在執行時以相對路徑載入。 |
+| `tools/build-evidence.mjs` | 從 Gary 核准的文案擷取雙語內容，驗證項目數量、熱點 ID 及關聯項目。 |
+| `assets/photo-guides/` | 由既有 3D 場景擷取的四張 JPEG 圖卡，由協調者產生。 |
 | `data/pod.json` | POD01 至 POD11 的雙語項目、分組、範本、介面文字及提醒。 |
 | `vendor/` | 隨站提供的 Three.js 及 OrbitControls。 |
 | `package.json`、`package-lock.json` | 瀏覽器測試相依套件與 npm 指令。網站本身無建置步驟。 |
 | `playwright.config.mjs`、`tests/` | 本機 HTTP 測試伺服器、桌面及手機瀏覽器設定與測試。 |
+| `qa/measure-3d.mjs` | 依標頭、層級卡片、層級導覽與頁尾位置量測有效 3D 顯示高度。 |
+| `qa/capture-photo-guides.mjs` | 透過 Chromium 與既有場景擷取四張拍攝示例。 |
+| `tests/evidence.spec.mjs`、`tests/hotspot-evidence.spec.mjs`、`tests/report.spec.mjs`、`tests/small-screen.spec.mjs`、`tests/static-safety.spec.mjs`、`tests/evidence-data.test.mjs` | v1.3 資料、介面及瀏覽器測試。 |
 | `qa/verify-v11.mjs` | 用真實 Three.js 幾何及替代 DOM、繪圖器驗證場景狀態。 |
 
 ## Gary 核准的規則
@@ -43,6 +55,15 @@
 - 文案檔中的工程規格說明（例如各題「關聯內容」、「上述配分為測驗規則」等）不顯示在頁面上。
 - 測驗作答回饋的正確答案顯示格式為英文「Correct Answer: B. …」、中文「正確答案：B. …」，並由 `tests/quiz.spec.mjs` 驗證。
 - POD 註記分為「交貨時外觀檢查」（POD01 至 POD06）與「拆箱過程發現」（POD07 至 POD11）兩組，沒有勾選的組別不顯示該組句子。
+
+## v1.3 實作決定
+
+- 取證清單 13 項的初始及重設狀態均為待確認。熱點、模型狀態、透視、層級、劇本、濕度及測驗與實際檢查紀錄分離。
+- 檢查狀態、備註及檢查紀錄僅保留在目前頁面的記憶體，切換語言時保留原始輸入。POD 的交貨時與拆箱時觀察分組呈現。
+- 以 `@media print` 產生列印版面，保留全部檢查項目及完整免責聲明。由瀏覽器處理列印及 PDF 儲存，並提供純文字複製。
+- 所有資料及圖卡皆使用網站內相對路徑。工具不提供上傳、外部請求或雲端儲存。
+- 寬度不超過 430 px 且高度不超過 740 px 時，例如 375 × 667，頁尾常駐精簡聲明、展開按鈕及 Gary Chen 署名。按鈕可展開兩段完整聲明。
+- 核准文案的 A 至 E 節提供頁面內容，F 節僅用於工程及驗收。工程提醒及統計規則不顯示於頁面。原有三則場景免責聲明沿用 `js/i18n.js`。
 
 ## POD 雙語輸出範例
 
@@ -78,7 +99,7 @@ Date and time: 15 December 2026, 10:30 (UTC+8). Crate No.: DEMO001. The followin
 
 ## 測試與已知限制
 
-已知問題：375 × 667 的小螢幕上，底部兩段聲明（共用數據示意聲明與教育用途聲明）佔用較多空間，3D 模型顯示區域偏擠，之後再優化。
+v1.2 在 375 × 667 的有效 3D 顯示高度為中文 236 px、英文 162 px。v1.3 驗收門檻為中文 284 px、英文 195 px。使用 `npm run test:small` 執行兩個小螢幕專案。
 
 v1.1 的 `.gitignore` 曾忽略整個 `qa/`，因此 `verify-v11.mjs` 未納入該版提交。v1.2 保留腳本，該目錄內只忽略 PNG 及 JPG 截圖。Codex 的沙箱曾阻擋本機 HTTP 伺服器及無頭 Chrome 的通訊端。若執行環境遇到同樣限制，由協調者在沙箱外執行瀏覽器測試。本機以軟體繪圖（SwiftShader）執行 Chromium 1440 桌面測試時很慢，主機負載高時可能逾時，因此設定為單一 worker、每項測試 180 秒上限。Linux 上若 WebKit 缺少系統套件，可執行 `npx playwright install-deps`。
 
@@ -89,4 +110,9 @@ v1.1 的 `.gitignore` 曾忽略整個 `qa/`，因此 `verify-v11.mjs` 未納入�
 | `tests/quiz.spec.mjs` | 核准題目、選項 ID 判分、逐題解析與「Correct Answer:」／「正確答案：」分隔格式、三種分級、語言切換與重新測驗。 |
 | `tests/pod.spec.mjs` | 兩組異常的雙語組合、固定順序、必要欄位、補充紀錄、複製成功與失敗、切換語言及清除。 |
 | `tests/pod-literal.spec.mjs` | POD 兩組範本句與分組標題逐字比對，以及只勾第一組、只勾第二組、兩組都勾的中英文完整輸出。 |
+| `tests/evidence.spec.mjs` | 三組 13 項、四種狀態、雙語切換、確認重設、3D 與測驗隔離。 |
+| `tests/hotspot-evidence.spec.mjs` | 31 個熱點的雙語拍攝角度、保留證物、關聯 ID 及定位。 |
+| `tests/report.spec.mjs` | 全部檢查項目、POD 分組、列印及文字順序、免責聲明、複製備援。 |
+| `tests/small-screen.spec.mjs` | 375 × 667 有效 3D 高度、觸控範圍、完整聲明與語言切換。 |
+| `tests/static-safety.spec.mjs`、`tests/evidence-data.test.mjs` | 同源請求、禁止字串及簡體字檢查。 |
 | `qa/verify-v11.mjs` | 全部熱點與層級、六個劇本步驟及語言切換前後的三維狀態。 |

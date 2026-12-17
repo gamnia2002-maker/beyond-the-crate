@@ -1,0 +1,1616 @@
+{
+  "version": "v1.3",
+  "ui": {
+    "evidenceTitle": {
+      "zh": "現場取證清單",
+      "en": "Evidence Collection Checklist"
+    },
+    "evidenceShortTitle": {
+      "zh": "現場取證",
+      "en": "Evidence Collection"
+    },
+    "evidenceDescription": {
+      "zh": "依照到貨檢查流程，確認貨物狀況並記錄應拍攝及保存的證據。",
+      "en": "Follow the receiving inspection process to document cargo conditions and identify the evidence to photograph and retain."
+    },
+    "evidenceOpen": {
+      "zh": "開啟現場取證清單",
+      "en": "Open Evidence Checklist"
+    },
+    "evidenceGuide": {
+      "zh": "專屬取證指引",
+      "en": "Evidence Collection Guide"
+    },
+    "evidencePhotoAngles": {
+      "zh": "必拍角度",
+      "en": "Essential Photo Angles"
+    },
+    "evidenceItemsToKeep": {
+      "zh": "必留證物",
+      "en": "Essential Evidence to Retain"
+    },
+    "evidenceRelatedItems": {
+      "zh": "關聯取證清單",
+      "en": "Related Checklist Items"
+    },
+    "evidenceStatus": {
+      "zh": "檢查狀態",
+      "en": "Inspection Status"
+    },
+    "evidenceProgress": {
+      "zh": "已確認 {completed} 項，共 {total} 項",
+      "en": "{completed} of {total} items reviewed"
+    },
+    "evidenceNotes": {
+      "zh": "檢查備註",
+      "en": "Inspection Notes"
+    },
+    "evidenceNotesPlaceholder": {
+      "zh": "請記錄實際觀察結果、照片編號或尚待確認事項。",
+      "en": "Record actual observations, photo reference numbers, or matters requiring further verification."
+    },
+    "evidenceReset": {
+      "zh": "清除檢查紀錄",
+      "en": "Clear Inspection Record"
+    },
+    "evidenceResetConfirm": {
+      "zh": "確定要清除目前的取證清單及檢查備註嗎？此操作無法復原。",
+      "en": "Clear the current evidence checklist and inspection notes? This action cannot be undone."
+    },
+    "evidenceResetSuccess": {
+      "zh": "檢查紀錄已清除，所有項目已恢復為待確認。",
+      "en": "Inspection records have been cleared. All items have been reset to pending verification."
+    },
+    "evidenceBack": {
+      "zh": "返回檢查場景",
+      "en": "Return to Inspection"
+    },
+    "evidenceViewReport": {
+      "zh": "查看檢查紀錄",
+      "en": "View Inspection Record"
+    },
+    "evidenceConfirm": {
+      "zh": "確認",
+      "en": "Confirm"
+    },
+    "evidenceCancel": {
+      "zh": "取消",
+      "en": "Cancel"
+    },
+    "evidenceClose": {
+      "zh": "關閉",
+      "en": "Close"
+    },
+    "evidenceSafetyNotice": {
+      "zh": "請以人員安全為優先，僅在安全且符合原廠程序的情況下進行檢查、拍照及證物保存。",
+      "en": "Prioritize personal safety. Inspect, photograph, and retain evidence only when it is safe and consistent with manufacturer procedures."
+    },
+    "evidenceSummaryTitle": {
+      "zh": "取證清單摘要",
+      "en": "Evidence Checklist Summary"
+    },
+    "evidenceTotalCount": {
+      "zh": "檢查項目：{total} 項",
+      "en": "Checklist Items: {total}"
+    },
+    "evidenceNormalCount": {
+      "zh": "正常：{count} 項",
+      "en": "Normal: {count}"
+    },
+    "evidenceAbnormalCount": {
+      "zh": "異常：{count} 項",
+      "en": "Abnormal: {count}"
+    },
+    "evidencePendingCount": {
+      "zh": "待確認：{count} 項",
+      "en": "Pending Verification: {count}"
+    },
+    "evidenceNACount": {
+      "zh": "不適用：{count} 項",
+      "en": "Not Applicable: {count}"
+    },
+    "evidencePendingReminder": {
+      "zh": "仍有項目待確認，請依實際情況安排後續檢查。",
+      "en": "Some items remain pending verification. Arrange further inspection as appropriate."
+    },
+    "evidenceAbnormalReminder": {
+      "zh": "已記錄異常項目，請保存相關證據並通知適當窗口。",
+      "en": "Abnormalities have been recorded. Preserve the relevant evidence and notify the appropriate parties."
+    },
+    "evidenceReviewComplete": {
+      "zh": "所有項目皆已設定檢查狀態，仍應依實際貨物狀況確認是否需要進一步檢查。",
+      "en": "All items have been assigned an inspection status. Further inspection may still be required depending on the actual cargo condition."
+    },
+    "photoGuideTitle": {
+      "zh": "教您如何拍攝貨損證據",
+      "en": "How to Photograph Cargo Damage Evidence"
+    },
+    "photoGuideDescription": {
+      "zh": "透過四種拍攝角度，建立貨物識別、損害位置、異常細節及尺寸之間的證據關聯。",
+      "en": "Use four photographic perspectives to establish the relationship between cargo identification, damage location, abnormal details, and dimensions."
+    },
+    "photoPurpose": {
+      "zh": "拍攝目的",
+      "en": "Purpose"
+    },
+    "photoInstructions": {
+      "zh": "拍攝方式",
+      "en": "Photography Instructions"
+    },
+    "photoPrecautions": {
+      "zh": "現場注意事項",
+      "en": "Onsite Precautions"
+    },
+    "photoIllustrativeOnly": {
+      "zh": "虛構教學場景示意，非實際貨損照片。",
+      "en": "Fictional educational illustration, not a photograph of an actual cargo damage case."
+    },
+    "photoViewExample": {
+      "zh": "查看拍攝示範",
+      "en": "View Photography Example"
+    },
+    "photoOriginalNotice": {
+      "zh": "請保存原始照片及可取得的拍攝時間資訊，避免僅保留裁切或修改後的版本。",
+      "en": "Retain original photographs and available capture time information. Avoid retaining only cropped or edited versions."
+    },
+    "expandDisclaimer": {
+      "zh": "展開完整聲明",
+      "en": "View Full Disclaimer"
+    },
+    "collapseDisclaimer": {
+      "zh": "收合完整聲明",
+      "en": "Collapse Disclaimer"
+    },
+    "fullDisclaimerTitle": {
+      "zh": "完整免責聲明",
+      "en": "Full Disclaimer"
+    },
+    "closeDisclaimer": {
+      "zh": "關閉聲明",
+      "en": "Close Disclaimer"
+    },
+    "authorCredit": {
+      "zh": "Gary Chen",
+      "en": "Gary Chen"
+    },
+    "evidenceStatusNotice": {
+      "zh": "檢查狀態僅反映使用者本次的觀察及核對結果。文件或證物項目的正常狀態，僅表示在本次核對範圍內未發現明顯缺漏或不一致，不代表證據已充分或足以支持求償。",
+      "en": "Inspection statuses reflect only the user's current observations and verification results. A normal status for documentation or evidence means that no obvious omission or discrepancy was identified within the current review. It does not establish that the evidence is complete or sufficient to support a claim."
+    },
+    "hotspotEvidenceNotice": {
+      "zh": "以下為各異常熱點的建議拍攝角度及應優先保存的證據。證物保存應以安全、原廠程序及專業人員指示為前提，不應為了取得證據而破壞包裝、解除固定結構、擅自拆卸設備或造成二次損害。",
+      "en": "The following guidance identifies recommended photographic perspectives and evidence preservation priorities for each abnormality hotspot. Evidence should be collected only when safe and consistent with manufacturer procedures and professional instructions. Do not damage packaging, release securing structures, dismantle equipment without authorization, or cause further damage solely to obtain evidence."
+    },
+    "hotspotEvidenceUnavailable": {
+      "zh": "若無法安全取得相關證據，請記錄原因及尚待確認事項，並通知適當窗口。",
+      "en": "If evidence cannot be safely obtained, document the reason and any matters requiring further verification, and notify the appropriate parties."
+    },
+    "compactBottomDisclaimer": {
+      "zh": "僅供教育示意，不構成專業理賠意見。",
+      "en": "For educational illustration only; not professional claims advice."
+    }
+  },
+  "statuses": [
+    {
+      "id": "normal",
+      "label": {
+        "zh": "正常",
+        "en": "Normal"
+      },
+      "description": {
+        "zh": "已檢查該項目，在本次可觀察或可核對的範圍內未發現明顯異常。不代表設備整體驗收合格或不存在隱藏性損害。",
+        "en": "The item has been checked, and no obvious abnormality was identified within the scope of the current inspection. This does not establish overall equipment acceptance or the absence of concealed damage."
+      }
+    },
+    {
+      "id": "abnormal",
+      "label": {
+        "zh": "異常",
+        "en": "Abnormal"
+      },
+      "description": {
+        "zh": "已發現可觀察的異常、資料缺漏或不一致情形，應記錄實際狀況並進一步確認。",
+        "en": "An observable abnormality, missing information, or discrepancy has been identified. Document the actual findings and arrange further verification."
+      }
+    },
+    {
+      "id": "pending",
+      "label": {
+        "zh": "待確認",
+        "en": "Pending Verification"
+      },
+      "description": {
+        "zh": "尚未檢查、資料不足、無法安全查看或仍需進一步確認。",
+        "en": "The item has not been inspected, sufficient information is unavailable, safe access is not possible, or further verification is required."
+      }
+    },
+    {
+      "id": "notApplicable",
+      "label": {
+        "zh": "不適用",
+        "en": "Not Applicable"
+      },
+      "description": {
+        "zh": "該項目不適用於本次貨物、包裝方式或檢查情境，必要時請於備註說明原因。",
+        "en": "The item does not apply to the current shipment, packaging configuration, or inspection scenario. Record the reason where necessary."
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "delivery",
+      "title": {
+        "zh": "交貨及卸貨前",
+        "en": "Before Delivery Acceptance and Unloading"
+      },
+      "description": {
+        "zh": "在安全且可行的情況下，先保存貨物抵達時的原始狀況，再進行卸貨及簽收作業。",
+        "en": "Where safe and practicable, document the original condition of the cargo upon arrival before unloading and acknowledging delivery."
+      }
+    },
+    {
+      "id": "unpacking",
+      "title": {
+        "zh": "逐層拆箱",
+        "en": "Unpacking Inspection"
+      },
+      "description": {
+        "zh": "依原廠拆箱程序逐層檢查，並於移除包材前記錄其原始位置、狀態及與設備的相對關係。",
+        "en": "Follow manufacturer unpacking procedures and document the original location, condition, and relationship of each packaging layer to the equipment before removal."
+      }
+    },
+    {
+      "id": "abnormality",
+      "title": {
+        "zh": "發現異常後",
+        "en": "After Identifying an Abnormality"
+      },
+      "description": {
+        "zh": "記錄實際觀察結果、保存原始證據並及時通知相關窗口，必要時安排原廠檢測及會同公證。",
+        "en": "Document actual observations, preserve original evidence, and promptly notify the relevant parties. Arrange manufacturer inspections and joint cargo surveys where necessary."
+      }
+    }
+  ],
+  "checklist": [
+    {
+      "id": "EV01",
+      "groupId": "delivery",
+      "title": {
+        "zh": "車輛、貨櫃及封條",
+        "en": "Vehicle, Container and Seal"
+      },
+      "instruction": {
+        "zh": "拍攝運輸車輛、貨櫃外觀、箱門及封條狀態。核對車輛或貨櫃識別資訊、封條號碼及交接紀錄，發現不一致時記錄實際情形。",
+        "en": "Photograph the transport vehicle, container exterior, doors, and seal condition. Verify the vehicle or container identification, seal number, and handover records. Document any discrepancies observed."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV02",
+      "groupId": "delivery",
+      "title": {
+        "zh": "貨物整體外觀及箱號",
+        "en": "Overall Cargo Condition and Crate Identification"
+      },
+      "instruction": {
+        "zh": "拍攝完整木箱、可安全查看的各面及識別標籤，核對箱號、件數及裝箱文件。保留足以辨識貨物及現場環境的照片。",
+        "en": "Photograph the complete crate, all safely accessible sides, and identification labels. Verify crate numbers, package counts, and packing documents. Retain photographs that identify the cargo and its surroundings."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV03",
+      "groupId": "delivery",
+      "title": {
+        "zh": "鋼帶與防雨罩原始狀況",
+        "en": "Original Condition of Strapping and Rain Covers"
+      },
+      "instruction": {
+        "zh": "在移除鋼帶或防雨罩前，拍攝其完整性、固定位置、鬆脫及破損情形。如發現異常，應先記錄原始狀況。",
+        "en": "Before removing the steel strapping or rain cover, photograph its integrity, attachment points, and any looseness or damage. Document abnormal conditions before disturbing the packaging."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV04",
+      "groupId": "delivery",
+      "title": {
+        "zh": "衝擊及傾倒指示器",
+        "en": "Shock and Tilt Indicators"
+      },
+      "instruction": {
+        "zh": "拍攝指示器安裝位置、方向、顯示狀態及可取得的識別資訊，並記錄是否變色、觸發或缺失。指示器異常不代表設備必然受損。",
+        "en": "Photograph indicator locations, orientations, displayed conditions, and available identification details. Record any color change, activation, or absence. An indicator abnormality does not necessarily establish equipment damage."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV05",
+      "groupId": "unpacking",
+      "title": {
+        "zh": "各層包裝拆除前的照片",
+        "en": "Photographs Before Removing Each Packaging Layer"
+      },
+      "instruction": {
+        "zh": "逐層拍攝木箱、支撐結構、緩衝材及防潮包裝拆除前的狀態，保留拆箱順序及各層損害位置的關聯。",
+        "en": "Photograph the crate, supporting structures, cushioning, and moisture protection before each layer is removed. Preserve the unpacking sequence and the relationship between damage locations across layers."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV06",
+      "groupId": "unpacking",
+      "title": {
+        "zh": "固定螺栓及支架",
+        "en": "Securing Bolts and Brackets"
+      },
+      "instruction": {
+        "zh": "記錄固定螺栓、螺帽、墊片及支架的位置與狀態。發現鬆脫、變形或位移時，應先拍照，不得為取證而任意解除承重或防傾倒固定件。",
+        "en": "Document the location and condition of securing bolts, nuts, washers, and brackets. Photograph any looseness, deformation, or displacement before adjustment. Do not release supporting or stabilizing components solely to collect evidence."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV07",
+      "groupId": "unpacking",
+      "title": {
+        "zh": "緩衝材及防潮包裝",
+        "en": "Cushioning and Moisture Protection Packaging"
+      },
+      "instruction": {
+        "zh": "檢查並拍攝泡棉壓縮、撕裂、PE 膜破損、鋁箔防潮袋穿孔及熱封接縫異常。區分原有破損與拆箱作業造成的切口。",
+        "en": "Inspect and photograph compressed or torn cushioning, damaged PE film, punctures in moisture barrier bags, and abnormal heat seals. Distinguish existing damage from openings created during unpacking."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV08",
+      "groupId": "unpacking",
+      "title": {
+        "zh": "濕度指示卡及開袋時間",
+        "en": "Humidity Indicator Card and Bag Opening Time"
+      },
+      "instruction": {
+        "zh": "開袋後依產品規格儘速拍攝濕度指示卡，記錄開袋時間、拍攝時間及可取得的環境溫濕度資訊。避免外部空氣暴露影響後續判讀。",
+        "en": "Photograph the humidity indicator card promptly after opening the bag, in accordance with its product specifications. Record the opening time, photography time, and available ambient temperature and humidity information. Consider the effect of exposure to ambient air on subsequent interpretation."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV09",
+      "groupId": "abnormality",
+      "title": {
+        "zh": "損害全景、中景及近照",
+        "en": "Overall, Contextual and Close Detail Damage Photographs"
+      },
+      "instruction": {
+        "zh": "先拍攝貨物全景，再拍攝損害與設備或包裝的相對位置，最後拍攝異常細節。不要只保留無法辨識貨物位置的局部照片。",
+        "en": "Start with an overall photograph of the cargo, followed by photographs showing the damage location relative to the equipment or packaging, and then detailed photographs. Do not rely solely on isolated close images without identifiable context."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV10",
+      "groupId": "abnormality",
+      "title": {
+        "zh": "比例尺及損害尺寸",
+        "en": "Measurement Scale and Damage Dimensions"
+      },
+      "instruction": {
+        "zh": "在安全且不改變原始狀況的前提下，使用捲尺或比例尺記錄破孔、裂痕、凹陷及位移等尺寸。必要時記錄損害方向及距離底座的高度。",
+        "en": "Where safe and without disturbing the original condition, use a measuring tape or scale to document punctures, cracks, dents, and displacement. Record damage direction and height above the base where relevant."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV11",
+      "groupId": "abnormality",
+      "title": {
+        "zh": "設備識別資訊",
+        "en": "Equipment Identification Details"
+      },
+      "instruction": {
+        "zh": "拍攝設備銘牌、型號、序號及可取得的零件識別資訊，並與木箱編號及裝箱文件建立對應關係。避免不必要地揭露客戶機密資訊。",
+        "en": "Photograph equipment nameplates, model numbers, serial numbers, and available component identifiers. Associate them with the crate number and packing documents. Avoid unnecessary disclosure of confidential customer information."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV12",
+      "groupId": "abnormality",
+      "title": {
+        "zh": "簽收註記及通知紀錄",
+        "en": "Delivery Remarks and Notification Records"
+      },
+      "instruction": {
+        "zh": "保存簽收單、異常註記、貨損通知及往來紀錄。區分交貨當時已發現的異常與後續拆箱才發現的異常，並分別記錄時間。",
+        "en": "Retain delivery receipts, exception remarks, notices of damage, and related correspondence. Distinguish abnormalities observed at delivery from those discovered during later unpacking and record their respective times."
+      },
+      "defaultStatus": "pending"
+    },
+    {
+      "id": "EV13",
+      "groupId": "abnormality",
+      "title": {
+        "zh": "受損包材及原始監測資料",
+        "en": "Damaged Packaging and Original Monitoring Data"
+      },
+      "instruction": {
+        "zh": "在安全且適當的情況下，保存受損包材、固定件、相關零件、原始照片及完整監測資料，記錄其來源、位置及保存狀況。未經適當確認，不宜任意丟棄、清洗或改變可能具有舉證價值的物品。",
+        "en": "Where safe and appropriate, retain damaged packaging, securing components, relevant parts, original photographs, and complete monitoring data. Record their origins, locations, and preservation conditions. Avoid discarding, cleaning, or altering potentially relevant evidence without appropriate assessment."
+      },
+      "defaultStatus": "pending"
+    }
+  ],
+  "photoGuides": [
+    {
+      "id": "PHOTO01",
+      "title": {
+        "zh": "全景照",
+        "en": "Overall View"
+      },
+      "purpose": {
+        "zh": "建立貨物、收貨地點、運輸包裝及現場環境之間的關聯，確認照片所記錄的是哪一件貨物。",
+        "en": "Establish the relationship between the cargo, receiving location, transport packaging, and surrounding environment, and identify the shipment being documented."
+      },
+      "instructions": {
+        "zh": "在安全距離拍攝完整木箱或設備，盡量將底座、周圍環境及可辨識的貨物標籤納入畫面。必要時從不同方向補拍全景。",
+        "en": "Photograph the complete crate or equipment from a safe distance. Include the base, surrounding environment, and identifiable cargo labels where practicable. Take additional overall photographs from different directions as necessary."
+      },
+      "precautions": {
+        "zh": "不要為了取得完整畫面而進入車輛移動區域、吊掛作業區或不穩定貨物下方。避免不必要地拍攝人員個資及客戶機密資訊。",
+        "en": "Do not enter vehicle movement areas, lifting zones, or areas beneath unstable cargo to obtain a complete view. Avoid unnecessary capture of personal information or confidential customer information."
+      },
+      "relatedChecklistIds": [
+        "EV01",
+        "EV02",
+        "EV09"
+      ],
+      "image": "assets/photo-guides/PHOTO01.jpg"
+    },
+    {
+      "id": "PHOTO02",
+      "title": {
+        "zh": "中距離照片",
+        "en": "Contextual View"
+      },
+      "purpose": {
+        "zh": "呈現損害位於木箱、包裝層或設備的哪一個位置，建立異常部位與周圍結構之間的空間關聯。",
+        "en": "Show where the damage is located on the crate, packaging layer, or equipment, and establish its spatial relationship to surrounding structures."
+      },
+      "instructions": {
+        "zh": "將異常部位及周圍可辨識的木樑、箱角、底座或設備結構納入同一畫面。必要時補拍不同方向及相鄰包裝層。",
+        "en": "Include the abnormal area together with identifiable surrounding beams, crate corners, bases, or equipment structures in the same image. Photograph additional directions and adjacent packaging layers where relevant."
+      },
+      "precautions": {
+        "zh": "拍攝前不要任意移動受損包材、固定件或設備。應先記錄原始位置，再依安全及原廠程序進行後續作業。",
+        "en": "Do not unnecessarily move damaged packaging, securing components, or equipment before photographing them. Document their original locations before proceeding in accordance with safety and manufacturer procedures."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV09"
+      ],
+      "image": "assets/photo-guides/PHOTO02.jpg"
+    },
+    {
+      "id": "PHOTO03",
+      "title": {
+        "zh": "細節與比例尺",
+        "en": "Damage Detail and Measurement Scale"
+      },
+      "purpose": {
+        "zh": "記錄破孔、裂痕、凹陷、腐蝕及位移等異常的實際外觀與可量測尺寸。",
+        "en": "Document the visible characteristics and measurable dimensions of punctures, cracks, dents, corrosion, displacement, and other abnormalities."
+      },
+      "instructions": {
+        "zh": "近距離拍攝異常部位，於不影響原始狀況的情況下放置比例尺或捲尺，並盡量使比例尺與待量測部位位於相同平面。必要時補拍正面及側面角度。",
+        "en": "Photograph the abnormal area in detail and, without disturbing its original condition, position a scale or measuring tape as close as practicable to the same plane as the area being measured. Take additional frontal and side views where needed."
+      },
+      "precautions": {
+        "zh": "不要為量測而撬開裂痕、擴大破孔、壓迫變形部位或接觸敏感電子元件。無法安全量測時，應記錄待專業人員確認。",
+        "en": "Do not pry open cracks, enlarge punctures, press deformed areas, or touch sensitive electronic components for measurement purposes. If safe measurement is not possible, record the item as requiring professional verification."
+      },
+      "relatedChecklistIds": [
+        "EV09",
+        "EV10"
+      ],
+      "image": "assets/photo-guides/PHOTO03.jpg"
+    },
+    {
+      "id": "PHOTO04",
+      "title": {
+        "zh": "識別資訊",
+        "en": "Identification Details"
+      },
+      "purpose": {
+        "zh": "建立貨損照片與特定木箱、設備、指示器及運輸文件之間的識別關聯。",
+        "en": "Associate damage photographs with the specific crate, equipment, indicator, and transportation documents."
+      },
+      "instructions": {
+        "zh": "拍攝箱號、設備銘牌、型號、序號、指示器識別資訊及適用的封條號碼。必要時補拍識別標籤與異常部位位於同一畫面的照片。",
+        "en": "Photograph crate numbers, equipment nameplates, model and serial numbers, indicator identification details, and applicable seal numbers. Where practicable, include the identification label and abnormal area in the same image."
+      },
+      "precautions": {
+        "zh": "保持標籤文字清楚可讀，不任意撕除原始標籤。原始照片應妥善保管，對外提供時應依授權及保密要求處理。",
+        "en": "Ensure that label text is clearly readable and do not unnecessarily remove original labels. Securely retain original photographs and follow authorization and confidentiality requirements when sharing copies."
+      },
+      "relatedChecklistIds": [
+        "EV01",
+        "EV02",
+        "EV04",
+        "EV11"
+      ],
+      "image": "assets/photo-guides/PHOTO04.jpg"
+    }
+  ],
+  "hotspotEvidence": [
+    {
+      "hotspotId": "A01",
+      "title": {
+        "zh": "木箱側板穿刺破洞",
+        "en": "Crate Side Panel Puncture"
+      },
+      "photoAngles": {
+        "zh": "完整木箱全景、破洞所在側板正面、斜角近照、附比例尺的破孔尺寸及距底座高度。安全可見時，補拍內部各包裝層對應位置。",
+        "en": "Overall crate view, frontal view of the affected side panel, oblique detail, and scaled photographs showing puncture dimensions and height above the base. Where safely visible, photograph corresponding locations in the inner packaging layers."
+      },
+      "evidenceToRetain": {
+        "zh": "受損木板、已脫落木屑或碎片、對應受損包材、原始照片、出貨包裝照片及可取得的搬運紀錄。",
+        "en": "Damaged wooden panels, detached wood fragments, corresponding damaged packaging materials, original photographs, dispatch packaging photographs, and available handling records."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV05",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A02",
+      "title": {
+        "zh": "木板裂痕",
+        "en": "Cracked Wooden Panel"
+      },
+      "photoAngles": {
+        "zh": "受損側板全貌、裂痕起點與終點、裂縫走向及附比例尺的長度與可見開口。",
+        "en": "Full view of the affected panel, the beginning and end of the crack, its direction, and scaled photographs of its length and visible opening."
+      },
+      "evidenceToRetain": {
+        "zh": "受損木板、脫落碎片、鄰近釘件或固定件、原始照片及出貨包裝紀錄。",
+        "en": "Damaged wooden panels, detached fragments, nearby nails or securing components, original photographs, and dispatch packaging records."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A04",
+      "title": {
+        "zh": "頂板塌陷",
+        "en": "Collapsed Crate Top Panel"
+      },
+      "photoAngles": {
+        "zh": "木箱全景、頂板可安全查看的外觀、側面變形輪廓，以及頂板下方可安全查看的支撐結構。可安全量測時記錄塌陷範圍。",
+        "en": "Overall crate view, safely accessible views of the top panel, side profiles showing deformation, and safely visible supporting structures beneath the panel. Measure the affected area where safe."
+      },
+      "evidenceToRetain": {
+        "zh": "受損頂板、支撐木樑、固定件、裝載及堆疊紀錄，以及原始包裝照片。",
+        "en": "Damaged top panels, supporting beams, securing components, loading and stacking records, and original packaging photographs."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV05",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A05",
+      "title": {
+        "zh": "水漬及水痕線",
+        "en": "Water Stains and Watermarks"
+      },
+      "photoAngles": {
+        "zh": "木箱整體及周圍環境、水漬分布、水痕線高度、乾濕交界近照，以及可安全查看的相鄰包裝層。",
+        "en": "Overall crate and surrounding environment, distribution of water stains, watermark height, details of wet and dry boundaries, and safely accessible adjacent packaging layers."
+      },
+      "evidenceToRetain": {
+        "zh": "相關受潮包材、原始照片、可取得的貨櫃狀況及環境監測紀錄。若需採樣，由適當專業人員依程序辦理。",
+        "en": "Relevant moisture affected packaging, original photographs, and available container condition and environmental monitoring records. Any required sampling should be performed by appropriate professionals under suitable procedures."
+      },
+      "relatedChecklistIds": [
+        "EV01",
+        "EV02",
+        "EV05",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A06",
+      "title": {
+        "zh": "發霉",
+        "en": "Apparent Mold Growth"
+      },
+      "photoAngles": {
+        "zh": "木箱整體、疑似霉斑分布區域、局部顏色及外觀近照，以及相鄰包裝表面狀況。",
+        "en": "Overall crate view, distribution of apparent mold growth, close details of discoloration and appearance, and the condition of adjacent packaging surfaces."
+      },
+      "evidenceToRetain": {
+        "zh": "原始照片、相關包材資訊及可取得的環境監測紀錄。疑似發霉包材應依安全及污染控制程序保存或由專業人員採樣。",
+        "en": "Original photographs, relevant packaging information, and available environmental monitoring records. Packaging with apparent mold growth should be retained or sampled by professionals in accordance with safety and contamination control procedures."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV05",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A07",
+      "title": {
+        "zh": "鋼帶斷裂",
+        "en": "Broken Steel Strapping"
+      },
+      "photoAngles": {
+        "zh": "鋼帶原始固定位置、完整綑綁路徑、斷裂端及扣件近照，以及鋼帶與木箱接觸部位。",
+        "en": "Original strap positions, complete strapping route, detailed views of broken ends and buckles, and contact points between the strapping and crate."
+      },
+      "evidenceToRetain": {
+        "zh": "已安全移除的斷裂鋼帶、扣件、相關護角及固定配置照片。鋼帶仍有張力時，不應自行拆除以取得證物。",
+        "en": "Safely removed broken straps, buckles, relevant edge protectors, and photographs of the original securing arrangement. Do not remove strapping under tension solely to obtain evidence."
+      },
+      "relatedChecklistIds": [
+        "EV03",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A08",
+      "title": {
+        "zh": "防雨罩破損",
+        "en": "Damaged Protective Rain Cover"
+      },
+      "photoAngles": {
+        "zh": "防雨罩完整覆蓋狀態、破口或脫落位置、固定點，以及防雨罩下方可見的水漬或包裝異常。",
+        "en": "Overall coverage of the rain cover, tears or displaced areas, attachment points, and any visible water stains or packaging abnormalities beneath the cover."
+      },
+      "evidenceToRetain": {
+        "zh": "受損防雨罩、固定繩帶或扣件、原始覆蓋狀態照片及可取得的運輸環境紀錄。",
+        "en": "Damaged rain covers, securing ropes or buckles, photographs of the original coverage, and available transportation environment records."
+      },
+      "relatedChecklistIds": [
+        "EV03",
+        "EV05",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A09",
+      "title": {
+        "zh": "重新釘裝痕跡",
+        "en": "Apparent Refastening Marks"
+      },
+      "photoAngles": {
+        "zh": "木箱接縫全貌、新舊釘孔及固定件近照、木板色差或接合位置，以及鄰近識別標籤。",
+        "en": "Overall views of crate joints, close details of old and new fastening holes and components, differences in wood appearance or joint positions, and nearby identification labels."
+      },
+      "evidenceToRetain": {
+        "zh": "原始包裝照片、出貨封箱紀錄、可取得的查驗或重新包裝紀錄，以及安全移除的相關固定件。",
+        "en": "Original packaging photographs, dispatch closure records, available inspection or repacking records, and relevant fastening components removed safely."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV05",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A11",
+      "title": {
+        "zh": "棧板斷裂",
+        "en": "Broken Pallet or Shipping Skid"
+      },
+      "photoAngles": {
+        "zh": "木箱與棧板整體、可安全查看的承重木樑、斷裂部位、傾斜狀態及相鄰支撐結構。",
+        "en": "Overall crate and pallet, safely accessible load supporting beams, fractured areas, any inclination, and adjacent supporting structures."
+      },
+      "evidenceToRetain": {
+        "zh": "經安全處置後可保存的棧板斷裂件、底座固定件、原始照片及搬運紀錄。不得進入未妥善支撐的貨物下方取證。",
+        "en": "Pallet fragments that can be retained after safe handling, base securing components, original photographs, and handling records. Do not enter the area beneath cargo that is not properly supported."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV06",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "A12",
+      "title": {
+        "zh": "叉齒孔損傷",
+        "en": "Fork Entry Opening Damage"
+      },
+      "photoAngles": {
+        "zh": "棧板及叉齒孔全貌、入口受損位置、刮痕方向、碎裂及凹陷細節，必要時記錄可見尺寸。",
+        "en": "Overall pallet and fork entry openings, damaged entrance locations, scratch directions, splintering and indentation details, and visible dimensions where relevant."
+      },
+      "evidenceToRetain": {
+        "zh": "受損底座包材、脫落碎片、原始照片及可取得的搬運紀錄或監視影像。",
+        "en": "Damaged base packaging, detached fragments, original photographs, and available handling records or surveillance footage."
+      },
+      "relatedChecklistIds": [
+        "EV02",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "B01",
+      "title": {
+        "zh": "衝擊指示器變紅",
+        "en": "Shock Indicator Showing Red"
+      },
+      "photoAngles": {
+        "zh": "指示器與木箱的相對位置、顯示區正面近照、安裝方向、觸發規格及可取得的識別資訊。",
+        "en": "Indicator location relative to the crate, frontal details of the display area, installation orientation, activation specifications, and available identification information."
+      },
+      "evidenceToRetain": {
+        "zh": "原始指示器及其標籤、出貨安裝照片、產品規格、簽收註記及相關通知紀錄。不任意移除或重設指示器。",
+        "en": "Original indicator and its labels, dispatch installation photographs, product specifications, delivery remarks, and relevant notification records. Do not unnecessarily remove or reset the indicator."
+      },
+      "relatedChecklistIds": [
+        "EV04",
+        "EV09",
+        "EV12",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "B02",
+      "title": {
+        "zh": "傾倒指示器變紅",
+        "en": "Tilt Indicator Showing Red"
+      },
+      "photoAngles": {
+        "zh": "指示器安裝面、方向標示、顯示區近照、識別資訊及木箱或設備當時的整體姿態。",
+        "en": "Indicator mounting surface, orientation markings, detailed display views, identification information, and the overall orientation of the crate or equipment at the time of inspection."
+      },
+      "evidenceToRetain": {
+        "zh": "原始傾倒指示器、安裝及出貨照片、產品規格、搬運紀錄與異常簽收註記。",
+        "en": "Original tilt indicator, installation and dispatch photographs, product specifications, handling records, and delivery exception remarks."
+      },
+      "relatedChecklistIds": [
+        "EV04",
+        "EV09",
+        "EV12",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "B03",
+      "title": {
+        "zh": "指示器脫落殘膠",
+        "en": "Missing Indicator and Adhesive Residue"
+      },
+      "photoAngles": {
+        "zh": "指示器原有安裝區域、木箱相對位置、殘膠輪廓與表面狀態，以及現存其他指示器。",
+        "en": "Original indicator mounting area, its position on the crate, adhesive residue outline and surface condition, and any remaining indicators."
+      },
+      "evidenceToRetain": {
+        "zh": "可取得的脫落指示器、原始貼附照片、指示器識別資訊及交接紀錄。不得為採取殘膠而刮除原始表面。",
+        "en": "Any available detached indicator, original installation photographs, indicator identification information, and handover records. Do not scrape the original surface solely to collect adhesive residue."
+      },
+      "relatedChecklistIds": [
+        "EV04",
+        "EV09",
+        "EV12",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "B05",
+      "title": {
+        "zh": "衝擊記錄器峰值",
+        "en": "Shock Data Logger Peak"
+      },
+      "photoAngles": {
+        "zh": "記錄器安裝位置與方向、裝置識別標籤、完整衝擊曲線、異常峰值及對應時間資訊。",
+        "en": "Recorder installation location and orientation, device identification label, complete shock data curve, abnormal peaks, and associated timestamps."
+      },
+      "evidenceToRetain": {
+        "zh": "完整原始監測資料、原始匯出檔案、可取得的軸向資訊、記錄器設定、校正資訊、時區及安裝紀錄。避免僅保存峰值截圖或任意清除裝置資料。",
+        "en": "Complete original monitoring data, native export files, available directional information, recorder settings, calibration information, time zone, and installation records. Avoid retaining only screenshots of peaks or unnecessarily clearing device data."
+      },
+      "simulationNotice": {
+        "zh": "本場景衝擊曲線、峰值及時間資訊均為虛構教學示意，不代表實際運輸紀錄或設備允收標準。",
+        "en": "The shock curve, peak values, and timestamps in this scene are fictional illustrations for educational purposes only. They do not represent actual transportation records or equipment acceptance criteria."
+      },
+      "relatedChecklistIds": [
+        "EV04",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "C01",
+      "title": {
+        "zh": "固定螺栓鬆脫",
+        "en": "Loose Securing Bolt"
+      },
+      "photoAngles": {
+        "zh": "設備與底座整體、螺栓原始位置、螺帽與墊片間隙、螺紋及相鄰固定件近照。",
+        "en": "Overall equipment and base, original bolt location, clearance around the nut and washer, threads, and nearby securing components."
+      },
+      "evidenceToRetain": {
+        "zh": "經適當程序拆除的螺栓、螺帽、墊片、固定孔照片及原始固定配置紀錄。不應先行鎖緊再拍照。",
+        "en": "Bolts, nuts, and washers removed under appropriate procedures, photographs of mounting holes, and original securing configuration records. Do not tighten the bolt before documenting its condition."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV06",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "C03",
+      "title": {
+        "zh": "L 型支架變形",
+        "en": "Deformed L Shaped Bracket"
+      },
+      "photoAngles": {
+        "zh": "支架與設備及底座的相對位置、變形正面與側面、固定孔及螺栓接觸部位，以及可安全量測的變形範圍。",
+        "en": "Bracket position relative to the equipment and base, frontal and side views of deformation, mounting holes, bolt contact areas, and safely measurable deformation dimensions."
+      },
+      "evidenceToRetain": {
+        "zh": "受損支架、相關固定件、原始支架配置及出貨照片。不得為恢復外觀而先行扳正。",
+        "en": "Damaged brackets, relevant securing components, original bracket configuration records, and dispatch photographs. Do not straighten the bracket before documenting its condition."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV06",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "C05",
+      "title": {
+        "zh": "設備偏離底座原位",
+        "en": "Equipment Displacement on the Base"
+      },
+      "photoAngles": {
+        "zh": "設備與底座全景、原有固定孔或基準位置、設備現有位置、接觸或摩擦痕跡，以及可安全量測的偏移距離。",
+        "en": "Overall equipment and base, original mounting holes or reference positions, current equipment position, contact or abrasion marks, and safely measurable displacement distances."
+      },
+      "evidenceToRetain": {
+        "zh": "原始裝箱照片、底座及固定配置紀錄、受損固定件、位置量測資料及搬運紀錄。",
+        "en": "Original packing photographs, base and securing arrangement records, damaged securing components, position measurements, and handling records."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV06",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "C06",
+      "title": {
+        "zh": "頂部木樑斷裂",
+        "en": "Broken Upper Support Beam"
+      },
+      "photoAngles": {
+        "zh": "頂部支撐結構全貌、木樑斷裂位置、斷面、固定端，以及設備頂部可安全查看的對應位置。",
+        "en": "Overall upper supporting structure, beam fracture locations, fractured surfaces, securing ends, and corresponding safely accessible areas on top of the equipment."
+      },
+      "evidenceToRetain": {
+        "zh": "經安全處置後可保存的斷裂木樑、相關固定件、接觸包材及原始支撐配置照片。",
+        "en": "Broken beams that can be retained after safe handling, relevant securing components, contacting packaging materials, and photographs of the original supporting arrangement."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV06",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "C08",
+      "title": {
+        "zh": "泡棉壓扁及撕裂",
+        "en": "Compressed and Torn Cushioning Foam"
+      },
+      "photoAngles": {
+        "zh": "泡棉原始安裝位置、受損範圍、撕裂及壓縮部位近照，並於可行時比較同類未受損泡棉的外觀與厚度。",
+        "en": "Original cushioning location, extent of damage, detailed views of torn and compressed areas, and where practicable, comparison with the appearance and thickness of equivalent undamaged cushioning."
+      },
+      "evidenceToRetain": {
+        "zh": "受損泡棉、相關碎片、原始緩衝配置照片及可取得的包裝規格。",
+        "en": "Damaged cushioning foam, relevant fragments, photographs of the original cushioning arrangement, and available packaging specifications."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "D01",
+      "title": {
+        "zh": "PE 膜撕裂",
+        "en": "Torn PE Film"
+      },
+      "photoAngles": {
+        "zh": "PE 膜完整覆蓋狀態、撕裂部位正面及近照、破口尺寸，以及外箱與內層包材可見的對應位置。",
+        "en": "Overall PE film coverage, frontal and detailed views of the tear, opening dimensions, and visible corresponding locations on the crate and inner packaging."
+      },
+      "evidenceToRetain": {
+        "zh": "受損 PE 膜、原有破口部位、拆膜前照片及相鄰受損包材。",
+        "en": "Damaged PE film, sections containing the original tear, photographs taken before film removal, and adjacent damaged packaging materials."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "D02",
+      "title": {
+        "zh": "鋁箔袋穿孔",
+        "en": "Punctured Moisture Barrier Bag"
+      },
+      "photoAngles": {
+        "zh": "鋁箔防潮袋整體、穿孔位置、附比例尺的破孔近照，以及與外箱、緩衝材或設備相對應的可見位置。",
+        "en": "Overall moisture barrier bag, puncture location, scaled details of the opening, and visible corresponding locations on the crate, cushioning, or equipment."
+      },
+      "evidenceToRetain": {
+        "zh": "包含原始破孔的防潮袋、相鄰包材、開袋前照片及出貨包裝紀錄。拆袋時應避免切穿原有破孔。",
+        "en": "Moisture barrier bag sections containing the original puncture, adjacent packaging, photographs taken before opening, and dispatch packaging records. Avoid cutting through the original puncture during unpacking."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "D04",
+      "title": {
+        "zh": "熱封接縫開裂",
+        "en": "Open or Split Heat Seal"
+      },
+      "photoAngles": {
+        "zh": "完整熱封接縫、開裂起點與終點、接縫分離細節，以及可安全量測的開裂長度。",
+        "en": "Complete heat seal, beginning and end of the split, details of seal separation, and safely measurable opening length."
+      },
+      "evidenceToRetain": {
+        "zh": "原始熱封接縫及相關袋體、開袋前照片、包裝作業紀錄及可取得的封口規格。不應為確認裂口而進一步撕開接縫。",
+        "en": "Original heat seal and associated bag sections, photographs taken before opening, packaging operation records, and available sealing specifications. Do not further tear the seal to confirm the opening."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV09",
+        "EV10",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "D08",
+      "title": {
+        "zh": "袋內凝結水珠",
+        "en": "Water Droplets Inside the Moisture Barrier Bag"
+      },
+      "photoAngles": {
+        "zh": "可見水珠所在袋體區域、袋體內側與設備表面的相對位置、水珠或水痕分布，以及安全開袋後的原始狀況。",
+        "en": "Bag areas containing visible water droplets, the relationship between the inner bag surface and equipment surfaces, distribution of droplets or watermarks, and original conditions after safe opening."
+      },
+      "evidenceToRetain": {
+        "zh": "原始照片、開袋時間、環境溫濕度紀錄、相關袋體、可取得的運輸監測資料及原廠環境適應程序。是否需要液體採樣，由適當專業人員決定。",
+        "en": "Original photographs, bag opening time, ambient temperature and humidity records, relevant bag sections, available transportation monitoring data, and manufacturer acclimation procedures. Any need for liquid sampling should be determined by appropriate professionals."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV08",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "E02",
+      "title": {
+        "zh": "乾燥劑破袋散落",
+        "en": "Ruptured Desiccant Bag and Spillage"
+      },
+      "photoAngles": {
+        "zh": "乾燥劑原始配置位置、破袋外觀、散落物分布、可見產品標籤及設備相鄰區域。",
+        "en": "Original desiccant placement, appearance of the ruptured bag, distribution of spilled material, visible product labels, and adjacent equipment areas."
+      },
+      "evidenceToRetain": {
+        "zh": "破損乾燥劑袋、產品標籤、配置紀錄及原始照片。散落物應依產品安全資料、污染控制及專業人員指示處理與保存。",
+        "en": "Ruptured desiccant bags, product labels, placement records, and original photographs. Spilled material should be handled and retained in accordance with product safety information, contamination control procedures, and professional instructions."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV07",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "E04",
+      "title": {
+        "zh": "濕度指示卡變色",
+        "en": "Humidity Indicator Card Color Change"
+      },
+      "photoAngles": {
+        "zh": "指示卡在防潮袋內的原始位置、所有色點、印刷濕度標示、判讀說明及可取得的識別資訊。開袋後依產品規格儘速拍攝。",
+        "en": "Original card location inside the moisture barrier bag, all indicator spots, printed humidity values, interpretation instructions, and available identification details. Photograph promptly after opening according to product specifications."
+      },
+      "evidenceToRetain": {
+        "zh": "原始濕度指示卡、開袋與拍攝時間、可取得的環境溫濕度紀錄、相關乾燥劑配置資訊及產品規格。應依產品保存要求處理，避免以後續色點狀態取代開袋時的紀錄。",
+        "en": "Original humidity indicator card, bag opening and photography times, available ambient temperature and humidity records, relevant desiccant placement information, and product specifications. Follow product preservation requirements and do not substitute later indicator conditions for the original observations."
+      },
+      "simulationNotice": {
+        "zh": "本場景濕度數值及色點變化均為虛構教學示意，不代表實際量測結果或設備允收標準。",
+        "en": "The humidity values and indicator color changes in this scene are fictional illustrations for educational purposes only. They do not represent actual measurements or equipment acceptance criteria."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV08",
+        "EV09",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "F04",
+      "title": {
+        "zh": "管路封帽脫落",
+        "en": "Detached Pipe Protection Cap"
+      },
+      "photoAngles": {
+        "zh": "管路及封帽的原始相對位置、外露管口、螺紋或接合部位，以及可見水氣或異物。",
+        "en": "Original relationship between the pipe and protective cap, exposed pipe opening, threads or connection surfaces, and any visible moisture or foreign material."
+      },
+      "evidenceToRetain": {
+        "zh": "脫落封帽、相關包材、原始照片及管路封裝規格。不得擅自伸入管路檢查或自行重新安裝封帽；必要的污染防護應依原廠指示辦理。",
+        "en": "Detached protective caps, related packaging, original photographs, and pipe protection specifications. Do not insert objects into the pipe or reinstall the cap without authorization. Apply necessary contamination protection according to manufacturer instructions."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV09",
+        "EV11",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "F06",
+      "title": {
+        "zh": "運輸鎖斷裂",
+        "en": "Broken Shipping Lock"
+      },
+      "photoAngles": {
+        "zh": "運輸鎖與設備活動機構的相對位置、斷裂部位、固定端、相關位移或接觸痕跡。",
+        "en": "Shipping lock position relative to the movable equipment mechanism, fractured areas, mounting ends, and associated displacement or contact marks."
+      },
+      "evidenceToRetain": {
+        "zh": "經安全程序取得的斷裂運輸鎖、固定件、原始鎖定配置照片及原廠運輸鎖操作文件。不得擅自啟動或移動相關活動機構。",
+        "en": "Broken shipping locks obtained through safe procedures, securing components, photographs of the original locking arrangement, and manufacturer shipping lock instructions. Do not activate or move the associated mechanism without authorization."
+      },
+      "relatedChecklistIds": [
+        "EV05",
+        "EV06",
+        "EV09",
+        "EV11",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "G01",
+      "title": {
+        "zh": "外殼凹陷",
+        "en": "Equipment Enclosure Dent"
+      },
+      "photoAngles": {
+        "zh": "設備全景、凹陷所在面、中距離位置照片、正面與斜角近照，以及可安全量測的凹陷範圍與深度。",
+        "en": "Overall equipment, affected enclosure surface, contextual photographs, frontal and oblique details, and safely measurable dent dimensions and depth."
+      },
+      "evidenceToRetain": {
+        "zh": "原始照片、尺寸紀錄、可取得的出貨外觀照片、對應受損包材，以及經適當程序拆除的受損零件。",
+        "en": "Original photographs, measurement records, available dispatch condition photographs, corresponding damaged packaging, and damaged components removed under appropriate procedures."
+      },
+      "relatedChecklistIds": [
+        "EV09",
+        "EV10",
+        "EV11",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "G04",
+      "title": {
+        "zh": "金屬鏽蝕",
+        "en": "Metal Corrosion"
+      },
+      "photoAngles": {
+        "zh": "設備整體、鏽蝕位置及分布、表面顏色與質地近照、相鄰未見鏽蝕區域及可見水痕。",
+        "en": "Overall equipment, corrosion location and distribution, detailed views of surface color and texture, adjacent areas without visible corrosion, and any visible watermarks."
+      },
+      "evidenceToRetain": {
+        "zh": "原始照片、環境與監測紀錄、相關防潮包材、原廠出貨檢查紀錄及專業檢測報告。未經適當確認，不宜先行除鏽或清潔受影響部位。",
+        "en": "Original photographs, environmental and monitoring records, relevant moisture protection packaging, manufacturer dispatch inspection records, and professional inspection reports. Avoid removing corrosion or cleaning affected areas before appropriate assessment."
+      },
+      "relatedChecklistIds": [
+        "EV08",
+        "EV09",
+        "EV11",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "G05",
+      "title": {
+        "zh": "電子接頭腐蝕",
+        "en": "Electronic Connector Corrosion"
+      },
+      "photoAngles": {
+        "zh": "接頭所在設備或模組、連接位置、可見腐蝕物及接腳細節，以及相鄰電子元件狀況。拍攝時遵守原廠及防靜電操作要求。",
+        "en": "Equipment or module containing the connector, connection location, visible corrosion deposits and pin details, and adjacent electronic components. Follow manufacturer and electrostatic discharge protection procedures during photography."
+      },
+      "evidenceToRetain": {
+        "zh": "原始照片、接頭及模組識別資訊、相關防潮與環境監測紀錄，以及原廠檢測報告。必要的拆卸或採樣應由適當專業人員辦理，未確認安全前不得通電測試。",
+        "en": "Original photographs, connector and module identification details, relevant moisture protection and environmental monitoring records, and manufacturer inspection reports. Any required dismantling or sampling should be performed by appropriate professionals. Do not energize the equipment until safety has been confirmed."
+      },
+      "relatedChecklistIds": [
+        "EV08",
+        "EV09",
+        "EV11",
+        "EV13"
+      ]
+    },
+    {
+      "hotspotId": "G14",
+      "title": {
+        "zh": "外觀正常但功能測試失敗",
+        "en": "Functional Test Failure Without Visible External Damage"
+      },
+      "photoAngles": {
+        "zh": "設備完整外觀、識別銘牌、測試畫面、錯誤訊息、測試配置及可安全查看的相關部位。功能異常畫面應與測試時間及條件一併記錄。",
+        "en": "Overall equipment condition, identification nameplate, test displays, error messages, test configuration, and safely accessible relevant areas. Document abnormal test results together with test times and conditions."
+      },
+      "evidenceToRetain": {
+        "zh": "原始測試紀錄、錯誤代碼、原廠出貨測試報告、到貨檢測報告、運輸監測資料及相關往來紀錄。不應僅憑測試失敗認定為運輸損害，亦不得為重現錯誤而進行不安全或未經授權的測試。",
+        "en": "Original test records, error codes, manufacturer dispatch test reports, receiving inspection reports, transportation monitoring data, and related correspondence. Test failure alone does not establish transportation damage. Do not perform unsafe or unauthorized testing solely to reproduce an error."
+      },
+      "relatedChecklistIds": [
+        "EV09",
+        "EV11",
+        "EV12",
+        "EV13"
+      ]
+    }
+  ],
+  "report": {
+    "reportBrand": {
+      "zh": "BEYOND THE CRATE",
+      "en": "BEYOND THE CRATE"
+    },
+    "reportTitle": {
+      "zh": "到貨檢查紀錄",
+      "en": "Receiving Inspection Record"
+    },
+    "reportSubtitle": {
+      "zh": "貨物狀況、異常觀察及證據保全紀錄",
+      "en": "Cargo Condition, Abnormality Observations and Evidence Preservation"
+    },
+    "reportDescription": {
+      "zh": "彙整本次自行檢查結果、取證清單及相關簽收註記，供後續確認與溝通參考。",
+      "en": "Summarize the current inspection findings, evidence checklist, and relevant delivery remarks for subsequent review and communication."
+    },
+    "reportType": {
+      "zh": "使用者自行檢查紀錄",
+      "en": "User Prepared Inspection Record"
+    },
+    "reportVersion": {
+      "zh": "工具版本：v1.3",
+      "en": "Tool Version: v1.3"
+    },
+    "reportAuthor": {
+      "zh": "Gary Chen",
+      "en": "Gary Chen"
+    },
+    "reportBasicInfo": {
+      "zh": "基本資料",
+      "en": "Basic Information"
+    },
+    "reportInspectionDateTime": {
+      "zh": "檢查日期及時間",
+      "en": "Inspection Date and Time"
+    },
+    "reportInspectionDateTimePlaceholder": {
+      "zh": "請填寫實際檢查日期及時間，必要時註明時區。",
+      "en": "Enter the actual inspection date and time, including the time zone where necessary."
+    },
+    "reportCrateNo": {
+      "zh": "木箱編號",
+      "en": "Crate Number"
+    },
+    "reportCrateNoPlaceholder": {
+      "zh": "請填寫實際木箱編號。",
+      "en": "Enter the actual crate number."
+    },
+    "reportInspector": {
+      "zh": "檢查人員",
+      "en": "Inspector"
+    },
+    "reportInspectorPlaceholder": {
+      "zh": "請填寫實際檢查人員姓名或識別資訊。",
+      "en": "Enter the actual inspector's name or identification details."
+    },
+    "reportEquipmentType": {
+      "zh": "設備類型",
+      "en": "Equipment Type"
+    },
+    "reportEquipmentTypePlaceholder": {
+      "zh": "請填寫實際設備類型或型號。",
+      "en": "Enter the actual equipment type or model."
+    },
+    "reportLocation": {
+      "zh": "檢查地點（選填）",
+      "en": "Inspection Location (Optional)"
+    },
+    "reportLocationPlaceholder": {
+      "zh": "請填寫實際檢查地點。",
+      "en": "Enter the actual inspection location."
+    },
+    "reportReferenceNo": {
+      "zh": "相關文件編號（選填）",
+      "en": "Document Reference (Optional)"
+    },
+    "reportReferencePlaceholder": {
+      "zh": "可填寫裝箱單、提單或相關交接文件編號。",
+      "en": "Enter a packing list, bill of lading, or relevant handover document reference."
+    },
+    "reportGeneratedAt": {
+      "zh": "紀錄產生時間",
+      "en": "Record Generation Time"
+    },
+    "reportNotProvided": {
+      "zh": "未填寫",
+      "en": "Not Provided"
+    },
+    "reportObservationsTitle": {
+      "zh": "異常觀察紀錄",
+      "en": "Abnormality Observations"
+    },
+    "reportObservationDescription": {
+      "zh": "請依實際檢查結果記錄可見異常及尚待確認的事項。",
+      "en": "Document visible abnormalities and matters requiring further verification based on actual inspection findings."
+    },
+    "reportObservationTime": {
+      "zh": "異常發現日期及時間",
+      "en": "Abnormality Discovery Date and Time"
+    },
+    "reportObservationStage": {
+      "zh": "發現階段",
+      "en": "Discovery Stage"
+    },
+    "reportObservationLocation": {
+      "zh": "異常位置",
+      "en": "Abnormality Location"
+    },
+    "reportObservationCondition": {
+      "zh": "實際觀察情形",
+      "en": "Actual Observations"
+    },
+    "reportObservationConditionPlaceholder": {
+      "zh": "請描述實際看到的破損、變形、水漬、變色或其他異常。",
+      "en": "Describe the damage, deformation, water stains, color changes, or other abnormalities actually observed."
+    },
+    "reportObservationSize": {
+      "zh": "尺寸及範圍（選填）",
+      "en": "Dimensions and Extent (Optional)"
+    },
+    "reportObservationSizePlaceholder": {
+      "zh": "請填寫實際量測結果；尚未量測時請註明待確認。",
+      "en": "Enter actual measurements or indicate that verification is pending if measurements are unavailable."
+    },
+    "reportPhotoReference": {
+      "zh": "照片編號（選填）",
+      "en": "Photo Reference (Optional)"
+    },
+    "reportPhotoReferencePlaceholder": {
+      "zh": "請填寫相關原始照片的檔名或識別編號。",
+      "en": "Enter the file names or reference numbers of the relevant original photographs."
+    },
+    "reportObservationNotes": {
+      "zh": "補充說明（選填）",
+      "en": "Additional Notes (Optional)"
+    },
+    "reportObservationNotesPlaceholder": {
+      "zh": "請記錄其他已確認事項或尚需進一步檢查的內容。",
+      "en": "Record other verified matters or items requiring further inspection."
+    },
+    "reportNoObservations": {
+      "zh": "尚未輸入異常觀察紀錄，不代表貨物無損或已完成檢查。",
+      "en": "No abnormality observations have been entered. This does not establish that the cargo is undamaged or that inspection has been completed."
+    },
+    "reportObservationNotice": {
+      "zh": "請區分實際觀察、使用者推測及尚待確認的事項。本紀錄僅記載現場觀察及已取得資料，不應將可能的事故機制直接記載為已確認的事故原因。",
+      "en": "Distinguish actual observations, user assumptions, and matters requiring further verification. This record documents onsite observations and available information only. Possible incident mechanisms should not be recorded as established causes."
+    },
+    "reportChecklistTitle": {
+      "zh": "取證清單摘要",
+      "en": "Evidence Checklist Summary"
+    },
+    "reportChecklistTotal": {
+      "zh": "檢查項目總數",
+      "en": "Total Checklist Items"
+    },
+    "reportChecklistItem": {
+      "zh": "檢查項目",
+      "en": "Inspection Item"
+    },
+    "reportChecklistStatus": {
+      "zh": "檢查狀態",
+      "en": "Inspection Status"
+    },
+    "reportChecklistNotes": {
+      "zh": "檢查備註",
+      "en": "Inspection Notes"
+    },
+    "reportChecklistNormal": {
+      "zh": "正常",
+      "en": "Normal"
+    },
+    "reportChecklistAbnormal": {
+      "zh": "異常",
+      "en": "Abnormal"
+    },
+    "reportChecklistPending": {
+      "zh": "待確認",
+      "en": "Pending Verification"
+    },
+    "reportChecklistNA": {
+      "zh": "不適用",
+      "en": "Not Applicable"
+    },
+    "reportChecklistEmpty": {
+      "zh": "尚未完成取證清單檢查。",
+      "en": "The evidence checklist has not yet been reviewed."
+    },
+    "reportChecklistNoNotes": {
+      "zh": "尚未填寫備註。",
+      "en": "No notes entered."
+    },
+    "reportChecklistNotice": {
+      "zh": "本摘要反映使用者自行設定的檢查狀態及備註，不代表設備驗收結果或證據充分性。待確認項目應依實際情況安排後續查驗。",
+      "en": "This summary reflects inspection statuses and notes entered by the user. It does not establish equipment acceptance or evidence sufficiency. Items pending verification should be reviewed further as appropriate."
+    },
+    "reportPODTitle": {
+      "zh": "POD 異常簽收註記",
+      "en": "POD Exception Remarks"
+    },
+    "reportPODDeliveryTitle": {
+      "zh": "交貨時外觀檢查紀錄",
+      "en": "External Inspection Observations at Delivery"
+    },
+    "reportPODUnpackingTitle": {
+      "zh": "拆箱過程發現的異常紀錄",
+      "en": "Abnormalities Discovered During Unpacking"
+    },
+    "reportPODImport": {
+      "zh": "帶入目前的 POD 註記",
+      "en": "Import Current POD Remarks"
+    },
+    "reportPODRefresh": {
+      "zh": "更新 POD 註記",
+      "en": "Update POD Remarks"
+    },
+    "reportPODNotGenerated": {
+      "zh": "尚未產生 POD 註記。",
+      "en": "No POD remarks have been generated."
+    },
+    "reportPODImported": {
+      "zh": "已帶入目前的 POD 註記，請確認內容與實際觀察相符。",
+      "en": "Current POD remarks have been imported. Verify that they accurately reflect actual observations."
+    },
+    "reportPODReview": {
+      "zh": "請確認日期、時間、箱號及異常描述。",
+      "en": "Verify the dates, times, crate numbers, and abnormality descriptions."
+    },
+    "reportPODNotice": {
+      "zh": "交貨時已發現的異常與拆箱後才發現的異常，應分別記錄實際發現時間及相關情形。拆箱後發現的異常不得追溯記載為交貨當時已觀察到的情況，必要時應另行提出補充貨損通知。",
+      "en": "Abnormalities observed at delivery and those discovered during later unpacking should be documented separately with their actual discovery times and circumstances. Abnormalities discovered after delivery must not be retrospectively presented as observations made at delivery. Issue a supplementary notice of damage where appropriate."
+    },
+    "followUpActions": {
+      "zh": "後續行動提醒",
+      "en": "Recommended Follow Up Actions"
+    },
+    "reportPrint": {
+      "zh": "列印／儲存 PDF",
+      "en": "Print / Save as PDF"
+    },
+    "reportPrintPreview": {
+      "zh": "查看列印版面",
+      "en": "View Print Layout"
+    },
+    "reportPrintDescription": {
+      "zh": "使用瀏覽器或裝置的列印功能，將目前檢查紀錄列印或儲存為 PDF。",
+      "en": "Use your browser or device printing function to print the current inspection record or save it as a PDF."
+    },
+    "reportPrintDesktopHint": {
+      "zh": "電腦版可於列印視窗選擇印表機或儲存為 PDF。實際選項依瀏覽器及作業系統而異。",
+      "en": "On a desktop computer, select a printer or the option to save as PDF in the print dialog. Available options vary by browser and operating system."
+    },
+    "reportPrintMobileHint": {
+      "zh": "手機版請使用瀏覽器或裝置的列印、分享或儲存功能，依畫面指示完成 PDF 儲存。",
+      "en": "On a mobile device, use the browser or device printing, sharing, or saving function and follow the displayed instructions to save the PDF."
+    },
+    "reportPrintIPhoneHint": {
+      "zh": "iPhone 使用者可視 Safari 及 iOS 提供的選項，透過分享或列印功能儲存 PDF。若無法使用，請改用純文字複製。",
+      "en": "iPhone users may save a PDF through the sharing or printing options available in Safari and iOS. If these options are unavailable, use the plain text copy function instead."
+    },
+    "reportPrintFailure": {
+      "zh": "目前無法使用列印功能，請改用純文字複製，或使用其他支援列印的瀏覽器。",
+      "en": "Printing is currently unavailable. Use the plain text copy function or another browser that supports printing."
+    },
+    "reportPrintReview": {
+      "zh": "請於列印或儲存前確認所有檢查資訊、異常描述及免責聲明均完整顯示。",
+      "en": "Before printing or saving, verify that all inspection details, abnormality descriptions, and disclaimers are fully visible."
+    },
+    "reportPrintBack": {
+      "zh": "返回檢查紀錄",
+      "en": "Return to Inspection Record"
+    },
+    "reportPDFNotice": {
+      "zh": "本工具透過瀏覽器提供列印版面，實際 PDF 儲存方式及版面效果可能因裝置、瀏覽器與作業系統而異。請自行確認儲存結果及文件完整性。",
+      "en": "This tool provides a printable layout through the browser. PDF saving procedures and layout results may vary by device, browser, and operating system. Verify the saved document and ensure that its contents are complete."
+    },
+    "reportCopyText": {
+      "zh": "複製純文字紀錄",
+      "en": "Copy Plain Text Record"
+    },
+    "reportCopyDescription": {
+      "zh": "若無法列印或儲存 PDF，可將完整檢查紀錄複製至文件、電子郵件或其他適當的紀錄工具。",
+      "en": "If printing or saving as PDF is unavailable, copy the complete inspection record into a document, email, or another appropriate recording tool."
+    },
+    "reportCopySuccess": {
+      "zh": "完整檢查紀錄已複製。",
+      "en": "Complete inspection record copied."
+    },
+    "reportCopyFailure": {
+      "zh": "無法自動複製，請手動選取並複製下方文字。",
+      "en": "Automatic copying is unavailable. Select and copy the text below manually."
+    },
+    "reportPlainTextTitle": {
+      "zh": "純文字檢查紀錄",
+      "en": "Plain Text Inspection Record"
+    },
+    "reportSelectText": {
+      "zh": "請選取所需文字並手動複製。",
+      "en": "Select the required text and copy it manually."
+    },
+    "reportDisclaimer": {
+      "zh": "本紀錄由使用者依其自行輸入的資料及現場觀察結果產生，僅供教育、內部檢查紀錄、證據整理及後續溝通參考。\n\n本紀錄並非正式公證報告、設備驗收證明、事故鑑定報告、法律意見或保險理賠專業意見，亦不構成對事故原因、責任歸屬、損害金額或保險承保責任的認定。\n\n使用者應確認輸入資料與實際情況相符，並自行妥善保存原始照片、包材、監測資料及相關文件。未填寫或待確認的項目，不代表貨物正常或不存在損害。\n\n實際權利義務、通知及求償期限、設備檢查、證據保存及後續處置，應依適用法令、保單條款、運送契約、設備原廠規範及公證人於其專業範圍內提供的指示辦理。",
+      "en": "This record is generated from information entered by the user and the user's onsite observations. It is provided for educational purposes, internal inspection records, evidence organization, and subsequent communication only.\n\nThis record is not a formal cargo survey report, equipment acceptance certificate, incident investigation report, legal advice, or professional insurance claims advice. It does not constitute a determination of incident cause, liability, amount of loss, or insurance coverage.\n\nUsers should verify that the entered information reflects actual circumstances and independently preserve original photographs, packaging materials, monitoring data, and relevant documents. Missing information or items pending verification do not establish that the cargo is in normal condition or free from damage.\n\nActual rights and obligations, notification and claim deadlines, equipment inspection, evidence preservation, and subsequent actions remain subject to applicable laws, insurance policy terms, transportation contracts, manufacturer specifications, and instructions provided by the cargo surveyor within their professional scope."
+    },
+    "reportPrivacyNotice": {
+      "zh": "請勿輸入與本次檢查無關的個人資料、帳號、密碼或客戶機密資訊。本工具不提供照片上傳或雲端案件管理功能。列印、儲存及複製後的文件，請依所屬組織的資料保護與保密要求妥善管理。",
+      "en": "Do not enter personal information, account credentials, passwords, or confidential customer information unrelated to this inspection. This tool does not provide photo uploads or cloud based case management. Printed, saved, or copied documents should be managed according to your organization's data protection and confidentiality requirements.\n\n本機資料提醒"
+    },
+    "reportSessionNotice": {
+      "zh": "目前輸入的檢查紀錄僅於本次網頁使用期間保留，不會自動建立永久案件紀錄。請於離開或重新整理網頁前，先列印、儲存 PDF 或複製所需內容。",
+      "en": "The entered inspection record is retained only during the current page session and does not automatically create a permanent case record. Before leaving or refreshing the page, print, save as PDF, or copy the information you need."
+    },
+    "observationStages": {
+      "delivery": {
+        "zh": "交貨時",
+        "en": "At Delivery"
+      },
+      "unloading": {
+        "zh": "卸貨過程",
+        "en": "During Unloading"
+      },
+      "unpacking": {
+        "zh": "拆箱過程",
+        "en": "During Unpacking"
+      },
+      "equipmentInspection": {
+        "zh": "設備檢查",
+        "en": "During Equipment Inspection"
+      },
+      "functionalTesting": {
+        "zh": "功能測試",
+        "en": "During Functional Testing"
+      },
+      "pending": {
+        "zh": "待確認",
+        "en": "Pending Verification"
+      }
+    }
+  },
+  "followUpActions": [
+    {
+      "id": "ACT01",
+      "titleZh": "人員安全及避免損失擴大",
+      "description": {
+        "zh": "發現結構不穩定、液體侵入、電氣異常或其他安全風險時，應暫停相關危險作業，並依專業人員指示採取必要且合理的減損措施。",
+        "en": "If structural instability, liquid ingress, electrical abnormalities, or other safety risks are identified, suspend the relevant unsafe operations and take necessary and reasonable loss mitigation measures under professional guidance."
+      }
+    },
+    {
+      "id": "ACT02",
+      "titleZh": "保存原始證據",
+      "description": {
+        "zh": "保存原始照片、受損包材、固定件、監測資料及相關文件，記錄其來源、保存位置及後續處置情形。",
+        "en": "Retain original photographs, damaged packaging, securing components, monitoring data, and relevant documents. Record their origins, storage locations, and subsequent handling."
+      }
+    },
+    {
+      "id": "ACT03",
+      "titleZh": "異常簽收及貨損通知",
+      "description": {
+        "zh": "依實際觀察情形完成簽收註記或補充貨損通知。保留相關文件及通知紀錄，並留意適用的通知與求償期限。",
+        "en": "Complete delivery remarks or supplementary notices of damage according to actual observations. Retain the related documents and notification records, and observe applicable notification and claim deadlines."
+      }
+    },
+    {
+      "id": "ACT04",
+      "titleZh": "通知相關窗口",
+      "description": {
+        "zh": "及時通知保險經紀人、保險公司、運送人及其他相關窗口，依適用程序確認後續檢查與處置安排。",
+        "en": "Promptly notify the insurance broker, insurer, carrier, and other relevant parties. Confirm subsequent inspection and handling arrangements in accordance with applicable procedures."
+      }
+    },
+    {
+      "id": "ACT05",
+      "titleZh": "確認公證及原廠檢測安排",
+      "description": {
+        "zh": "依貨物實際狀況確認是否需要安排會同公證、原廠檢測或其他專業評估。涉及緊急減損時，不應僅因等待公證而延誤必要的安全處置。",
+        "en": "Determine whether a joint cargo survey, manufacturer inspection, or other professional assessment is required based on the actual cargo condition. Necessary safety and urgent loss mitigation measures should not be delayed solely while awaiting a survey."
+      }
+    },
+    {
+      "id": "ACT06",
+      "titleZh": "遵循原廠程序",
+      "description": {
+        "zh": "拆箱、移動、清潔、修復、安裝及通電測試等作業，應依設備原廠要求及安全程序辦理，並保存相關操作與檢測紀錄。",
+        "en": "Unpacking, movement, cleaning, repairs, installation, and electrical testing should follow manufacturer requirements and safety procedures. Retain relevant operation and inspection records."
+      }
+    }
+  ],
+  "disclaimers": {
+    "evidenceDisclaimer": {
+      "zh": "本清單僅供教育及一般現場檢查參考，並非完整的設備驗收規範、公證程序或保險理賠文件要求。完成清單不代表設備無損、證據充分或符合保險理賠條件。實際檢查、證據保存及後續處置，應依適用法令、保單條款、運送契約、設備原廠規範及公證人專業指示辦理。",
+      "en": "This checklist is provided for educational purposes and general inspection reference only. It is not a comprehensive equipment acceptance standard, cargo survey procedure, or insurance claim documentation requirement. Completing the checklist does not establish that the equipment is undamaged, the evidence is sufficient, or insurance claim conditions have been satisfied. Actual inspection, evidence preservation, and subsequent actions should follow applicable laws, insurance policy terms, transportation contracts, manufacturer specifications, and professional instructions from the cargo surveyor."
+    }
+  }
+}
