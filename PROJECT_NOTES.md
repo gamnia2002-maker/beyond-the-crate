@@ -6,7 +6,7 @@
 
 正式版本 v1.2 已上線（2026-12-16 臺北時間）。Gary 已核准雙語測驗及 POD 文案，夥計已核准合併與上線，`release/v1.2` 已合併至 `main`。上線前改採 Playwright 在 Chromium 與 WebKit（含 iPhone 390 × 844）測試通過作為發布條件，不另設預覽站。
 
-目前正式版本為 v1.3，已於 2026-12-17 臺北時間經夥計驗收及 Gary 核准後，由 `release/v1.3` 合併至 `main` 上線。
+目前正式版本為 v1.4 Phase 1，已於 2026-12-23 臺北時間經夥計審閱及 Gary 核准後，由 `feature/v1.4-3d-realism-phase1` 透過 PR #1 合併至 `main` 上線。v1.3 已於 2026-12-17 臺北時間經夥計驗收及 Gary 核准後，由 `release/v1.3` 合併至 `main` 上線。
 
 Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（含快取輸入共 1,043,965）。Claude Code 0%。執行到 10 萬 token 檢查點時停止，等待夥計評估。
 
@@ -17,9 +17,9 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
 
-## v1.4 Phase 1 工業級 3D 擬真升級（分支開發中，尚未合併）
+## v1.4 Phase 1 工業級 3D 擬真升級（已於 2026-12-23 合併並上線）
 
-分支 `feature/v1.4-3d-realism-phase1`，從 `main` 的 `39d2044` 開出。Gary 已核准第一輪視覺方向，第二輪及三項微調已完成。合併與上線須待夥計審閱及 Gary 核准。
+分支 `feature/v1.4-3d-realism-phase1`，從 `main` 的 `39d2044` 開出。Gary 已核准第一輪視覺方向，第二輪及三項微調已完成。經夥計審閱及 Gary 核准後，已透過 PR #1 合併至 `main`，並於 2026-12-23 臺北時間正式上線。
 
 ### 變更內容
 
