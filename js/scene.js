@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { t, getLang } from './i18n.js';
 import {
-  createWoodPBRSet, createBrushedMetalPBRSet, createPowderCoatPBRSet,
+  createWoodPBRSet, createBrushedMetalPBRSet, createPowderCoatPBRSet, createVacuumFoilPBRSet,
   createBeveledBoxGeometry, createIndustrialIBL, createContactShadow
 } from './realism-utils.js';
 
@@ -33,7 +33,6 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const freshWood = new THREE.MeshStandardMaterial({map:woodTex,roughness:1,color:'#d9c08d'});
   const steel = new THREE.MeshStandardMaterial({color:'#9daab4',metalness:.85,roughness:.38});
   const darkSteel = new THREE.MeshStandardMaterial({color:'#3a4650',metalness:.75,roughness:.48});
-  const aluminum = new THREE.MeshStandardMaterial({color:'#cbd4d9',metalness:.92,roughness:.36});
   const painted = new THREE.MeshStandardMaterial({color:'#c5cdd0',metalness:.3,roughness:.4});
   const graphite = new THREE.MeshStandardMaterial({color:'#39434a',metalness:.4,roughness:.48});
   const rubber = new THREE.MeshStandardMaterial({color:'#24292d',roughness:.92});
@@ -42,7 +41,6 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const red = new THREE.MeshStandardMaterial({color:'#e5322d',roughness:.5});
   const foam = new THREE.MeshStandardMaterial({color:'#d3b5ba',roughness:1});
   const tarp = new THREE.MeshStandardMaterial({color:'#354a40',roughness:.91,side:THREE.DoubleSide});
-  const foil = new THREE.MeshStandardMaterial({color:'#c3cbd0',metalness:.92,roughness:.33,side:THREE.DoubleSide});
   const pe = new THREE.MeshStandardMaterial({color:'#b6d6dc',transparent:true,opacity:.13,roughness:.35,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
   const esd = new THREE.MeshStandardMaterial({color:'#d49eb7',transparent:true,opacity:.29,roughness:.5,side:THREE.DoubleSide,depthWrite:false});
   const geometries = {box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,24),ball:new THREE.SphereGeometry(1,10,7)};
@@ -88,17 +86,19 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function noisyBox(pos,size,mat,parent,amount=.01){const geo=new THREE.BoxGeometry(...size,14,14,14);const a=geo.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);a.setXYZ(i,x+(rand()-.5)*amount,y+(rand()-.5)*amount,z+(rand()-.5)*amount);}geo.computeVertexNormals();return mesh(geo,mat,pos,parent);}
   const ibl = createIndustrialIBL(renderer, scene, mobile);
   renderer.toneMappingExposure = 1.02;
-  scene.add(new THREE.HemisphereLight('#edf1f4','#48413b',.95));
+  scene.add(new THREE.HemisphereLight('#edf1f4','#3b444d',.95));
   const key=new THREE.DirectionalLight('#fff6eb',2.35);key.position.set(-3,7,5);key.castShadow=!mobile;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;key.shadow.normalBias=.025;scene.add(key);
   const rim=new THREE.DirectionalLight('#e1e9f2',1.3);rim.position.set(4,4,-5);scene.add(rim);
   const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#1d2933',roughness:.94,metalness:.15}),[0,-.025,0],scene);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
   const grid=new THREE.GridHelper(30,60,'#34414c','#293640');grid.position.y=-.019;grid.material.transparent=true;grid.material.opacity=.32;scene.add(grid);
   createContactShadow(scene);
   function chamferedBox(pos, size, bevel, material, parent) {
-    return mesh(createBeveledBoxGeometry(...size, bevel), material, pos, parent);
+    return mesh(createBeveledBoxGeometry(...size, bevel, mobile), material, pos, parent);
   }
   // The vendored Three.js version controls scene environment intensity per material.
-  function pbrMaterial(maps, metalness, envMapIntensity, normalStrength = 1) {
+  function pbrMaterial({ map, roughnessMap, normalMap }, metalness, envMapIntensity, normalStrength = 1, includeNormal = true) {
+    const maps = { map, roughnessMap };
+    if (includeNormal && normalMap) maps.normalMap = normalMap;
     for (const map of Object.values(maps)) map.anisotropy = Math.min(mobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
     return new THREE.MeshStandardMaterial({
       ...maps, metalness, envMapIntensity, roughness: 1,
@@ -113,7 +113,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     if (axis === 'z') head.rotation.x = Math.PI / 2;
     return head;
   }
-  const recessMetal = new THREE.MeshStandardMaterial({ color:'#21262b', roughness:.81 });
+  const recessMetal = new THREE.MeshStandardMaterial({ color:'#2c3540', metalness:.36, roughness:.52 });
   const screwMetal = new THREE.MeshStandardMaterial({ color:'#929ba2', metalness:.72, roughness:.36 });
   function faceFastener(face, axis, sign, radius, parent, material = screwMetal) {
     const i = axis === 'x' ? 0 : axis === 'y' ? 1 : 2;
@@ -123,22 +123,66 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     hardware(washer, ring, radius, .0018, recessMetal, parent, axis);
     hardware(hexHead, head, radius * .67, .003, material, parent, axis);
   }
-  // Skid, real fork entries and floating isolation deck.
-  for(const z of [-.88,0,.88])for(const x of [-1.05,0,1.05])box([x,.105,z],[.42,.21,.25],wood,layers.base);
-  for(const x of [-1.1,0,1.1])box([x,.275,0],[.25,.10,2.08],wood,layers.base);
-  for(let i=0;i<8;i++)box([-1.22+i*.35,.335,0],[.33,.065,2.08],wood,layers.base);
-  for(const x of [-.83,.83])for(const z of [-.55,.55]){cyl([x,.408,z],.105,.085,rubber,layers.base);cyl([x,.448,z],.09,.018,steel,layers.base);}
-  box([0,.454,0],[2.12,.065,1.52],graphite,layers.base);
-  variant('A11','base',(g,d)=>{if(!d)box([-.68,.19,.88],[.7,.17,.25],wood,g);else{box([-.91,.18,.88],[.3,.17,.25],wood,g).rotation.z=.09;box([-.45,.14,.88],[.35,.17,.25],wood,g).rotation.z=-.16;splinter([-.68,.2,.88],g,'z',10,.07);}});
-  variant('A12','base',(g,d)=>{if(!d)box([-1.44,.32,.72],[.07,.09,.31],wood,g);else{box([-1.44,.32,.61],[.07,.09,.08],wood,g);box([-1.44,.32,.84],[.07,.09,.08],wood,g);splinter([-1.44,.32,.72],g,'x',9,.11);}});
   const crateWood = pbrMaterial(createWoodPBRSet({ mobile }), 0, .66, .8);
   const battenWood = pbrMaterial(createWoodPBRSet({ mobile, hero:false, orientation:'vertical' }), 0, .66, .8);
   const alternatePlank = crateWood.clone();
-  alternatePlank.color.set('#eee2d3');
+  alternatePlank.color.set('#f7f3ec');
   const cutWood = crateWood.clone();
   cutWood.color.set('#fff5de');
   const seamWood = new THREE.MeshStandardMaterial({ color:'#69553d', roughness:.91 });
   const cornerSteel = new THREE.MeshStandardMaterial({ color:'#7b7e78', metalness:.68, roughness:.55 });
+  const graphiteCoat = pbrMaterial(createPowderCoatPBRSet({ mobile, hero:false, graphite:true }), .34, .84, .7, !mobile);
+  const brushedMetal = pbrMaterial(createBrushedMetalPBRSet({ mobile }), .87, 1.16, .82);
+  const machinedMetal = brushedMetal.clone();
+  machinedMetal.color.set('#e7ebef');
+  machinedMetal.metalness = .84;
+
+  // Skid, open fork pockets and floating isolation deck.
+  const palletWood = crateWood.clone();
+  palletWood.color.set('#f1f3f3');
+  const blockWood = battenWood.clone();
+  blockWood.color.copy(palletWood.color);
+  const skid = layers.base;
+  for(const z of [-.88,0,.88])for(const x of [-1.05,0,1.05]){
+    chamferedBox([x,.105,z],[.42,.21,.25],.011,blockWood,skid);
+  }
+  // Keep the texture's local U axis running along the length of each board.
+  for(const x of [-1.1,0,1.1]){
+    chamferedBox([x,.275,0],[2.08,.10,.25],.008,palletWood,skid).rotation.y=Math.PI/2;
+  }
+  for(let i=0;i<8;i++){
+    chamferedBox([-1.22+i*.35,.335,0],[2.08,.065,.33],.005,palletWood,skid).rotation.y=Math.PI/2;
+  }
+  const boltSeat = new THREE.RingGeometry(.67,1,12).rotateX(-Math.PI/2);
+  const boltFace = new THREE.CircleGeometry(1,6).rotateX(-Math.PI/2);
+  for(const x of [-1.1,0,1.1])for(const z of [-.92,-.43,.43,.92]){
+    // The middle stringer is visible through the existing central deck seam.
+    const y = x === 0 ? .325 : .3675;
+    mesh(boltSeat,recessMetal,[x,y+.001,z],skid,[.019,1,.019]);
+    mesh(boltFace,screwMetal,[x,y+.0005,z],skid,[.013,1,.013]);
+  }
+  for(const x of [-.83,.83])for(const z of [-.55,.55]){
+    cyl([x,.408,z],.105,.085,rubber,skid);
+    hardware(washer,[x,.405,z],.119,.026,rubber,skid,'y');
+    cyl([x,.448,z],.09,.018,steel,skid);
+  }
+  chamferedBox([0,.454,0],[2.12,.065,1.52],.012,graphiteCoat,skid);
+  variant('A11','base',(g,d)=>{
+    if(!d)box([-.68,.19,.88],[.7,.17,.25],palletWood,g);
+    else{
+      box([-.91,.18,.88],[.3,.17,.25],palletWood,g).rotation.z=.09;
+      box([-.45,.14,.88],[.35,.17,.25],palletWood,g).rotation.z=-.16;
+      splinter([-.68,.2,.88],g,'z',10,.07,cutWood);
+    }
+  });
+  variant('A12','base',(g,d)=>{
+    if(!d)box([-1.44,.32,.72],[.07,.09,.31],palletWood,g);
+    else{
+      box([-1.44,.32,.61],[.07,.09,.08],palletWood,g);
+      box([-1.44,.32,.84],[.07,.09,.08],palletWood,g);
+      splinter([-1.44,.32,.72],g,'x',9,.11,cutWood);
+    }
+  });
 
   const boardUVs = [geometries.box, ...[1,2,3].map(mask => {
     const geometry = geometries.box.clone();
@@ -152,11 +196,10 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   // Wall boards retain the original band sizes and the open fork path on the left.
   for(let j=0;j<7;j++){
     const y=.54+j*.34;
-    const plank = j % 3 === 1 ? alternatePlank : crateWood;
-    mesh(boardUVs[j%4],plank,[1.43,y,0],layers.crate,[.085,.326,2.12]);
-    if(j!==2)mesh(boardUVs[(j+1)%4],plank,[-1.43,y,0],layers.crate,[.085,.326,2.12]);
-    if(j!==3)mesh(boardUVs[(j+2)%4],plank,[0,y,1.08],layers.crate,[2.84,.326,.085]);
-    mesh(boardUVs[(j+3)%4],plank,[0,y,-1.08],layers.crate,[2.84,.326,.085]);
+    mesh(boardUVs[j%4],j%3===1?alternatePlank:crateWood,[1.43,y,0],layers.crate,[.085,.326,2.12]);
+    if(j!==2)mesh(boardUVs[(j+1)%4],j%3===0?alternatePlank:crateWood,[-1.43,y,0],layers.crate,[.085,.326,2.12]);
+    if(j!==3)mesh(boardUVs[(j+2)%4],j%3===0?alternatePlank:crateWood,[0,y,1.08],layers.crate,[2.84,.326,.085]);
+    mesh(boardUVs[(j+3)%4],j%3===2?alternatePlank:crateWood,[0,y,-1.08],layers.crate,[2.84,.326,.085]);
     if (j < 6) {
       for (const side of [-1, 1]) {
         box([0,y+.17,side*1.107],[2.84,.014,.016],seamWood,layers.crate);
@@ -225,7 +268,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('A05','crate',(g,d)=>{if(d)decal(stain,[1.477,.66,-.12],[1.82,.53],g,'x');});
   const mouldTex=canvasTexture('mould',c=>{for(let i=0;i<600;i++){const x=256+(rand()-.5)*430,y=256+(rand()-.5)*340;if(rand()>(Math.abs(x-256)/256)) {c.fillStyle=rand()>.5?'#273b1b99':'#19201d99';c.beginPath();c.arc(x,y,2+rand()*8,0,Math.PI*2);c.fill();}}});
   variant('A06','crate',(g,d)=>{if(d)decal(mouldTex,[1.479,1.02,-.62],[.65,.45],g,'x');});
-  variant('A09','crate',(g,d)=>{if(d){for(let i=0;i<6;i++){const x=.78+(i%2)*.16,y=1.66+Math.floor(i/2)*.10;detail(cyl([x,y,1.131],.017,.01,steel,g,'z'));detail(box([x+.04,y,1.127],[.035,.012,.002],cutWood,g));}detail(box([.88,1.79,1.13],[.035,.17,.007],cutWood,g)).rotation.z=.4;}});
+  variant('A09','crate',(g,d)=>{if(d){for(let i=0;i<6;i++){const x=.78+(i%2)*.16,y=1.66+Math.floor(i/2)*.10;detail(cyl([x,y,1.131],.017,.01,machinedMetal,g,'z'));detail(box([x+.04,y,1.127],[.035,.012,.002],cutWood,g));}detail(box([.88,1.79,1.13],[.035,.17,.007],cutWood,g)).rotation.z=.4;}});
   // Silkscreen handling marks, generic crate identification and fictional treatment stamp.
   const handling=canvasTexture('handling',c=>{
     c.fillStyle='#26342be6';c.strokeStyle='#26342be6';c.lineWidth=10;c.lineCap='round';
@@ -304,12 +347,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('B02','monitors',(g,d)=>{decal(labelTexture('tilt'),[.82,1.56,1.114],[.30,.31],g);for(const x of [.78,.85])detail(ball([x,1.56,1.126],.018,d?red:painted,g));});
   variant('B03','monitors',(g,d)=>{if(!d)decal(labelTexture('backup'),[.07,1.56,1.115],[.29,.30],g);else{const residue=new THREE.MeshStandardMaterial({color:'#b4a477',roughness:.97,transparent:true,opacity:.72});detail(box([.07,1.56,1.118],[.25,.27,.008],residue,g));for(let i=0;i<8;i++)box([-.04+rand()*.23,1.44+rand()*.25,1.124],[.015,.02,.003],wood,g);}});
   variant('B05','monitors',(g,d)=>{box([1.12,.65,.75],[.28,.18,.12],graphite,g);detail(decal(labelTexture(d?'loggerBad':'loggerGood','#111f28',d?'#ff7164':'#94cbb0'),[1.12,.65,.813],[.23,.13],g));for(const x of [1.04,1.20])cyl([x,.65,.82],.008,.006,steel,g,'z');});
-  const powderCoat = pbrMaterial(createPowderCoatPBRSet({ mobile }), .22, .72, .72);
-  const graphiteCoat = pbrMaterial(createPowderCoatPBRSet({ mobile, hero:false, graphite:true }), .24, .84, .7);
-  const brushedMetal = pbrMaterial(createBrushedMetalPBRSet({ mobile }), .87, 1.16, .82);
-  const machinedMetal = brushedMetal.clone();
-  machinedMetal.color.set('#e7ebef');
-  machinedMetal.metalness = .84;
+  const powderCoat = pbrMaterial(createPowderCoatPBRSet({ mobile }), .22, .72, .72, !mobile);
   const equipment = layers.equipment;
   function equipmentBox(pos, size, bevel, material = powderCoat) {
     return chamferedBox(pos, size, bevel, material, equipment);
@@ -349,7 +387,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const grille = [.725,.876,.286,.264];
   function serviceDoor(x, width, openings) {
     const height = .93, depth = .035, y = 1.05, z = .69, bevel = .006;
-    const shell = createBeveledBoxGeometry(width,height,depth,bevel).toNonIndexed();
+    const shell = createBeveledBoxGeometry(width,height,depth,bevel,mobile).toNonIndexed();
     const attributes = { position:[], normal:[], uv:[] };
     const frontZ = depth / 2;
     for (let i = 0; i < shell.attributes.position.count; i += 3) {
@@ -461,7 +499,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   // Screen and buttons on the operator console.
   equipmentBox([.24,1.81,.75],[.63,.49,.13],.01,graphiteCoat);box([.24,1.81,.82],[.57,.43,.02],rubber);
   variant('G14','equipment',(g,d)=>{const screen=decal(labelTexture(d?'screenFail':'screenOK','#102936',d?'#fa8a7c':'#86cbb5'),[.27,1.80,.835],[.49,.35],g);screen.userData.normalScreen=!d;});
-  for(const [x,m] of [[.04,red],[.18,yellow],[.32,graphite],[.46,steel]])cyl([x,1.50,.78],.024,.025,m,layers.equipment,'z');
+  for(const [x,m] of [[.04,red],[.18,yellow],[.32,graphiteCoat],[.46,steel]])cyl([x,1.50,.78],.024,.025,m,layers.equipment,'z');
   // Anchor damage, shifted footprint, broken bracing and cushioning.
   variant('C01','bracing',(g,d)=>{box([-.86,.48,.96],[.18,.024,.14],steel,g);detail(cyl([-.86,d?.55:.505,.96],.022,.10,steel,g));detail(cyl([-.86,d?.605:.54,.96],.042,.025,darkSteel,g));});
   variant('C03','bracing',(g,d)=>{box([.85,.48,.96],[.22,.02,.17],steel,g);const m=box([.85,.54,.91],[.22,.14,.018],steel,g);if(d)m.rotation.x=.6;});
@@ -473,16 +511,49 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('C08','cushioning',(g,d)=>{if(!d)box([-1.20,1.12,.34],[.19,.51,.53],foam,g);else{holedWall(g,[-1.20,1.12,.34],.53,.51,.10,foam,'x',.30,.17);for(let i=0;i<9;i++)box([-1.20+rand()*.04,1.05+rand()*.14,.18+rand()*.3],[.03,.04,.04],foam,g);}});
   // Barrier surfaces leave the actual fork puncture free of geometry.
   function bagSides(layer,material,x,z,y0,y1,omitLeft=false){const height=y1-y0;box([x,(y0+y1)/2,0],[.012,height,z*2],material,layer);if(!omitLeft)box([-x,(y0+y1)/2,0],[.012,height,z*2],material,layer);box([0,(y0+y1)/2,z],[x*2,height,.012],material,layer);box([0,(y0+y1)/2,-z],[x*2,height,.012],material,layer);noisyBox([0,y1,0],[x*2,.018,z*2],material,layer,.022);}
-  bagSides(layers.foil,foil,1.075,.87,.50,2.25,true);
-  variant('D02','foil',(g,d)=>{if(d){holedWall(g,[-1.075,1.12,.34],.98,1.24,.012,foil,'x',.26,.14);box([-1.075,1.12,-.60],[.012,1.24,.46],foil,g);box([-1.075,2.0,0],[.012,.5,1.66],foil,g);splinter([-1.075,1.12,.34],g,'x',7,.12,foil);}else noisyBox([-1.075,1.375,0],[.014,1.75,1.66],foil,g,.016);});
-  // Crumple ridges, sealed edges and puckered folds.
-  for(let i=0;i<18;i++){const x=-1+rand()*2;const ridge=box([x,1.37,.882],[.004,1.70,.006],aluminum,layers.foil);ridge.rotation.z=(rand()-.5)*.04;}
-  for(const x of [-1.08,1.08])box([x,1.36,-.84],[.03,1.76,.025],aluminum,layers.foil);
-  variant('D04','foil',(g,d)=>{if(!d)box([0,2.27,.80],[2.17,.052,.045],aluminum,g);else{box([-.3,2.27,.80],[1.56,.052,.045],aluminum,g);box([.98,2.29,.80],[.26,.052,.045],aluminum,g);const flap=box([.70,2.27,.80],[.34,.018,.16],foil,g);flap.rotation.x=.6;}});
+  const vacuumFoil = pbrMaterial(createVacuumFoilPBRSet({ mobile }), .90, 1.25);
+  vacuumFoil.side = THREE.DoubleSide;
+  const heatSealFoil = brushedMetal.clone();
+  heatSealFoil.color.set('#e5edf4');
+  heatSealFoil.roughness = .90;
+  heatSealFoil.normalScale.set(.43,.43);
+  bagSides(layers.foil,vacuumFoil,1.075,.87,.50,2.25,true);
+  variant('D02','foil',(g,d)=>{
+    if(d){
+      holedWall(g,[-1.075,1.12,.34],.98,1.24,.012,vacuumFoil,'x',.26,.14);
+      box([-1.075,1.12,-.60],[.012,1.24,.46],vacuumFoil,g);
+      box([-1.075,2.0,0],[.012,.5,1.66],vacuumFoil,g);
+      splinter([-1.075,1.12,.34],g,'x',7,.12,vacuumFoil);
+    }else noisyBox([-1.075,1.375,0],[.014,1.75,1.66],vacuumFoil,g,.016);
+  });
+  // Crimp impressions follow each intact section of the heat seal.
+  const foilCrimps = Array.from({ length:18 }, (_,i) => ({
+    x:-1.04+i*.122+(rand()-.5)*.016, width:.011+rand()*.006
+  }));
+  for(const x of [-1.08,1.08]){
+    for(const z of [-.84,.87])box([x,1.36,z],[.03,1.76,.025],heatSealFoil,layers.foil);
+  }
+  function crimpedSeal(x,y,width,parent) {
+    box([x,y-.001,.80],[width,.050,.045],heatSealFoil,parent);
+    for(const crimp of foilCrimps){
+      if(Math.abs(crimp.x-x)+crimp.width/2<width/2){
+        box([crimp.x,y+.024,.807],[crimp.width,.004,.029],heatSealFoil,parent);
+      }
+    }
+  }
+  variant('D04','foil',(g,d)=>{
+    if(!d)crimpedSeal(0,2.27,2.17,g);
+    else{
+      crimpedSeal(-.3,2.27,1.56,g);
+      crimpedSeal(.98,2.29,.26,g);
+      const flap=box([.70,2.27,.80],[.34,.018,.16],vacuumFoil,g);
+      flap.rotation.x=.6;
+    }
+  });
   bagSides(layers.outerPE,pe,1.125,.91,.49,2.31,true);
   variant('D01','outerPE',(g,d)=>{if(!d)box([-1.125,1.40,0],[.012,1.82,1.74],pe,g);else{holedWall(g,[-1.125,1.12,.34],1.02,1.26,.012,pe,'x',.29,.18);box([-1.125,1.12,-.61],[.012,1.26,.49],pe,g);box([-1.125,2.03,0],[.012,.55,1.74],pe,g);const f=box([-1.18,1.12,.46],[.13,.18,.022],pe,g);f.rotation.y=.55;}});
   for(let i=0;i<9;i++)box([0,.57+i*.19,.919],[2.24,.007,.004],pe,layers.outerPE);
-  const water=new THREE.MeshPhysicalMaterial({color:'#d3ecf5',transparent:true,opacity:.5,metalness:.08,roughness:.03,depthWrite:false});
+  const water=new THREE.MeshStandardMaterial({color:'#dcecf6',transparent:true,opacity:.62,metalness:.08,roughness:.09,envMapIntensity:1.15,depthWrite:false});
   variant('D08','foil',(g,d)=>{if(d){ball([.64,1.63,.87],.019,water,g);for(let i=0;i<24;i++)ball([.41+rand()*.48,1.30+rand()*.55,.864],.006+rand()*.012,water,g);}});
   // Desiccant packs hang inside the barrier, never as nested containers.
   const desiccant=new THREE.MeshStandardMaterial({color:'#e0d6b9',roughness:1});
@@ -499,7 +570,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('F06','inner',(g,d)=>{if(!d)box([-.45,1.88,-.18],[.4,.055,.07],yellow,g);else{box([-.59,1.88,-.18],[.14,.055,.07],yellow,g);const m=box([-.32,1.875,-.18],[.15,.055,.07],yellow,g);m.rotation.z=-.13;}for(const x of [-.64,-.25]){box([x,1.79,-.18],[.035,.2,.07],yellow,g);cyl([x,1.90,-.18],.024,.03,darkSteel,g);}g.traverse(o=>{if(o.isMesh)o.userData.focusDetail=true;});});
   const rustTex=canvasTexture('rust',c=>{for(let i=0;i<500;i++){c.fillStyle=['#93522d99','#783a1daa','#d67e3699'][i%3];c.beginPath();c.arc(rand()*512,rand()*512,rand()*15,0,7);c.fill();}});
   variant('G04','equipment',(g,d)=>{chamferedBox([-.65,.69,.735],[.36,.24,.015],.003,machinedMetal,g);if(d)decal(rustTex,[-.65,.69,.746],[.35,.23],g);});
-  variant('G05','equipment',(g,d)=>{chamferedBox([.76,1.16,.73],[.17,.09,.05],.005,graphiteCoat,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,machinedMetal,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:painted,g));}});
+  variant('G05','equipment',(g,d)=>{chamferedBox([.76,1.16,.73],[.17,.09,.05],.005,graphiteCoat,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,machinedMetal,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:machinedMetal,g));}});
   // Accessory carton and a strapped document pouch on the same skid.
   box([1.22,.68,-.45],[.35,.48,.65],wood,layers.accessory);box([1.22,.93,-.45],[.36,.025,.66],freshWood,layers.accessory);box([1.22,.68,-.11],[.035,.49,.01],darkSteel,layers.accessory);
   decal(labelTexture('accessories'),[1.22,.73,-.103],[.29,.22],layers.accessory);
