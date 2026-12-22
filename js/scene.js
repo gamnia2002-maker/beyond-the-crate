@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { t, getLang } from './i18n.js';
+import {
+  createWoodPBRSet, createBrushedMetalPBRSet, createPowderCoatPBRSet,
+  createBeveledBoxGeometry, createIndustrialIBL, createContactShadow
+} from './realism-utils.js';
 
 const V = (a) => new THREE.Vector3(...a);
 let seed = 6157;
@@ -82,17 +86,43 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     rect((width+holeW)/4,0,(width-holeW)/2,holeH);rect(-(width+holeW)/4,0,(width-holeW)/2,holeH);
   }
   function noisyBox(pos,size,mat,parent,amount=.01){const geo=new THREE.BoxGeometry(...size,14,14,14);const a=geo.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);a.setXYZ(i,x+(rand()-.5)*amount,y+(rand()-.5)*amount,z+(rand()-.5)*amount);}geo.computeVertexNormals();return mesh(geo,mat,pos,parent);}
-  // A studio with broad reflected light cards gives untextured metals a readable finish.
-  const env=new THREE.Scene();env.background=new THREE.Color('#78858b');
-  for(const [pos,size,color] of [[[0,5,0],[8,.1,7],'#e2eff5'],[[-4,2,0],[.1,5,6],'#6d879d'],[[4,2,-3],[.1,5,4],'#c0d5e0']])box(pos,size,new THREE.MeshBasicMaterial({color}),env);
-  const pmrem=new THREE.PMREMGenerator(renderer);const envMap=pmrem.fromScene(env,.04,.1,30);scene.environment=envMap.texture;pmrem.dispose();env.traverse(o=>{if(o.isMesh){o.material.dispose();}});
-  scene.add(new THREE.HemisphereLight('#e1edf5','#31303a',2.0));
-  const key=new THREE.DirectionalLight('#fff3df',3.3);key.position.set(-3,7,5);key.castShadow=!mobile;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;key.shadow.normalBias=.025;scene.add(key);
-  const rim=new THREE.DirectionalLight('#b5d6f2',2.5);rim.position.set(4,4,-5);scene.add(rim);
+  const ibl = createIndustrialIBL(renderer, scene, mobile);
+  renderer.toneMappingExposure = 1.02;
+  scene.add(new THREE.HemisphereLight('#edf1f4','#48413b',.95));
+  const key=new THREE.DirectionalLight('#fff6eb',2.35);key.position.set(-3,7,5);key.castShadow=!mobile;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;key.shadow.normalBias=.025;scene.add(key);
+  const rim=new THREE.DirectionalLight('#e1e9f2',1.3);rim.position.set(4,4,-5);scene.add(rim);
   const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#1d2933',roughness:.94,metalness:.15}),[0,-.025,0],scene);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
   const grid=new THREE.GridHelper(30,60,'#34414c','#293640');grid.position.y=-.019;grid.material.transparent=true;grid.material.opacity=.32;scene.add(grid);
-  const shadowTex=canvasTexture('contact',(c)=>{const g=c.createRadialGradient(256,256,30,256,256,250);g.addColorStop(0,'rgba(0,0,0,.8)');g.addColorStop(.6,'rgba(0,0,0,.4)');g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(0,0,512,512);});
-  const shadow=mesh(new THREE.PlaneGeometry(5.5,4.6),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),[0,-.012,0],scene);shadow.rotation.x=-Math.PI/2;
+  createContactShadow(scene);
+  function chamferedBox(pos, size, bevel, material, parent) {
+    return mesh(createBeveledBoxGeometry(...size, bevel), material, pos, parent);
+  }
+  // The vendored Three.js version controls scene environment intensity per material.
+  function pbrMaterial(maps, metalness, envMapIntensity, normalStrength = 1) {
+    for (const map of Object.values(maps)) map.anisotropy = Math.min(mobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
+    return new THREE.MeshStandardMaterial({
+      ...maps, metalness, envMapIntensity, roughness: 1,
+      normalScale: new THREE.Vector2(normalStrength, normalStrength)
+    });
+  }
+  const hexHead = new THREE.CylinderGeometry(1, 1, 1, 6);
+  const washer = new THREE.CylinderGeometry(1, 1, 1, 10);
+  function hardware(geometry, pos, radius, thickness, material, parent, axis) {
+    const head = mesh(geometry, material, pos, parent, [radius, thickness, radius]);
+    if (axis === 'x') head.rotation.z = Math.PI / 2;
+    if (axis === 'z') head.rotation.x = Math.PI / 2;
+    return head;
+  }
+  const recessMetal = new THREE.MeshStandardMaterial({ color:'#21262b', roughness:.81 });
+  const screwMetal = new THREE.MeshStandardMaterial({ color:'#929ba2', metalness:.72, roughness:.36 });
+  function faceFastener(face, axis, sign, radius, parent, material = screwMetal) {
+    const i = axis === 'x' ? 0 : axis === 'y' ? 1 : 2;
+    const ring = [...face], head = [...face];
+    ring[i] += sign * .0008;
+    head[i] += sign * .0023;
+    hardware(washer, ring, radius, .0018, recessMetal, parent, axis);
+    hardware(hexHead, head, radius * .67, .003, material, parent, axis);
+  }
   // Skid, real fork entries and floating isolation deck.
   for(const z of [-.88,0,.88])for(const x of [-1.05,0,1.05])box([x,.105,z],[.42,.21,.25],wood,layers.base);
   for(const x of [-1.1,0,1.1])box([x,.275,0],[.25,.10,2.08],wood,layers.base);
@@ -101,23 +131,49 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   box([0,.454,0],[2.12,.065,1.52],graphite,layers.base);
   variant('A11','base',(g,d)=>{if(!d)box([-.68,.19,.88],[.7,.17,.25],wood,g);else{box([-.91,.18,.88],[.3,.17,.25],wood,g).rotation.z=.09;box([-.45,.14,.88],[.35,.17,.25],wood,g).rotation.z=-.16;splinter([-.68,.2,.88],g,'z',10,.07);}});
   variant('A12','base',(g,d)=>{if(!d)box([-1.44,.32,.72],[.07,.09,.31],wood,g);else{box([-1.44,.32,.61],[.07,.09,.08],wood,g);box([-1.44,.32,.84],[.07,.09,.08],wood,g);splinter([-1.44,.32,.72],g,'x',9,.11);}});
-  // Crate panels. The left panel includes a genuine open puncture, not a black patch.
+  const crateWood = pbrMaterial(createWoodPBRSet({ mobile }), 0, .66, .8);
+  const battenWood = pbrMaterial(createWoodPBRSet({ mobile, hero:false, orientation:'vertical' }), 0, .66, .8);
+  const alternatePlank = crateWood.clone();
+  alternatePlank.color.set('#eee2d3');
+  const cutWood = crateWood.clone();
+  cutWood.color.set('#fff5de');
+  const seamWood = new THREE.MeshStandardMaterial({ color:'#69553d', roughness:.91 });
+  const cornerSteel = new THREE.MeshStandardMaterial({ color:'#7b7e78', metalness:.68, roughness:.55 });
+
+  const boardUVs = [geometries.box, ...[1,2,3].map(mask => {
+    const geometry = geometries.box.clone();
+    const uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      if (mask & 1) uv.setX(i, 1 - uv.getX(i));
+      if (mask & 2) uv.setY(i, 1 - uv.getY(i));
+    }
+    return geometry;
+  })];
+  // Wall boards retain the original band sizes and the open fork path on the left.
   for(let j=0;j<7;j++){
     const y=.54+j*.34;
-    box([1.43,y,0],[.085,.326,2.12],wood,layers.crate);
-    if(j!==2)box([-1.43,y,0],[.085,.326,2.12],wood,layers.crate);
-    if(j!==3)box([0,y,1.08],[2.84,.326,.085],wood,layers.crate);
-    box([0,y,-1.08],[2.84,.326,.085],wood,layers.crate);
+    const plank = j % 3 === 1 ? alternatePlank : crateWood;
+    mesh(boardUVs[j%4],plank,[1.43,y,0],layers.crate,[.085,.326,2.12]);
+    if(j!==2)mesh(boardUVs[(j+1)%4],plank,[-1.43,y,0],layers.crate,[.085,.326,2.12]);
+    if(j!==3)mesh(boardUVs[(j+2)%4],plank,[0,y,1.08],layers.crate,[2.84,.326,.085]);
+    mesh(boardUVs[(j+3)%4],plank,[0,y,-1.08],layers.crate,[2.84,.326,.085]);
+    if (j < 6) {
+      for (const side of [-1, 1]) {
+        box([0,y+.17,side*1.107],[2.84,.014,.016],seamWood,layers.crate);
+        if (j !== 1 || side > 0) box([side*1.455,y+.17,0],[.014,.014,2.12],seamWood,layers.crate);
+      }
+    }
   }
   // Fill the puncture band to its exact edges around the fork path.
   variant('A01','crate',(g,d)=>{
     const p=[-1.43,1.12,.34];
     if(d){
-      holedWall(g,p,1.44,.526,.085,wood,'x',.22,.12);
+      holedWall(g,p,1.44,.526,.085,crateWood,'x',.22,.12);
       // Close the entire remaining plank span, including the former bright vertical gap.
-      box([-1.43,1.12,-.72],[.085,.526,.68],wood,g);
-      const rawWood=new THREE.MeshStandardMaterial({map:woodTex,color:'#695033',roughness:1,side:THREE.DoubleSide});
-      const fibreWood=freshWood.clone();fibreWood.color.set('#edd4a3');fibreWood.side=THREE.DoubleSide;
+      box([-1.43,1.12,-.72],[.085,.526,.68],crateWood,g);
+      const rawWood=crateWood.clone();rawWood.color.set('#a68965');rawWood.side=THREE.DoubleSide;
+      const fibreWood=new THREE.MeshStandardMaterial({ color:'#c7a677', roughness:.9, side:THREE.DoubleSide });
+      const darkFibre=new THREE.MeshStandardMaterial({ color:'#826648', roughness:.9, side:THREE.DoubleSide });
       for(const y of [1.058,1.182])detail(box([-1.43,y,.34],[.087,.005,.228],rawWood,g));
       for(const z of [.228,.452])detail(box([-1.43,1.12,z],[.087,.125,.005],rawWood,g));
       // A translucent contact shadow darkens the recess without filling the wooden opening.
@@ -127,29 +183,49 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
         const top=i%2===0,z=.232+rand()*.216,y=top?1.18:1.06;
         const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([
           -1.475,y,z-.006, -1.475,y,z+.006, -1.345-rand()*.025,y+(top?-.025:.025),z+(rand()-.5)*.025
-        ],3));geometry.computeVertexNormals();mesh(geometry,i%4?fibreWood:rawWood,[0,0,0],g);
+        ],3));geometry.computeVertexNormals();mesh(geometry,i%4?fibreWood:darkFibre,[0,0,0],g);
       }
       const crackWood=new THREE.MeshStandardMaterial({color:'#46301d',roughness:1});
       for(const [y,z,dy,dz] of [[1.18,.23,.045,-.075],[1.06,.23,-.035,-.10],[1.18,.45,.03,.10],[1.06,.45,-.035,.075]])
         path([[-1.476,y,z],[-1.477,y+dy*.45,z+dz*.55],[-1.476,y+dy,z+dz]],.0025,crackWood,g);
     }
-    else box([-1.43,1.12,0],[.085,.526,2.12],wood,g);
+    else box([-1.43,1.12,0],[.085,.526,2.12],crateWood,g);
   });
-  variant('A02','crate',(g,d)=>{box([0,1.56,1.08],[2.84,.326,.085],wood,g);if(d){detail(path([[-.9,1.61,1.126],[-.71,1.64,1.128],[-.48,1.67,1.13],[-.28,1.65,1.128],[.12,1.70,1.127]],.008,new THREE.MeshStandardMaterial({color:'#382b20',roughness:1}),g));detail(path([[-.48,1.67,1.13],[-.34,1.72,1.13],[-.12,1.74,1.13]],.004,darkSteel,g));}});
-  // Real panel frames and regular nail heads.
-  for(const x of [-1.27,0,1.27])for(const z of [-1.14,1.14]){box([x,1.49,z],[.12,2.22,.065],wood,layers.crate);for(const y of [.51,1.03,1.72,2.39])cyl([x,y,z+(z>0?.037:-.037)],.013,.008,darkSteel,layers.crate,'z');}
-  for(const x of [-1.49,1.49])for(const z of [-.94,.94])box([x,1.49,z],[.065,2.22,.12],wood,layers.crate);
-  for(const y of [.45,2.48]){box([0,y,1.15],[2.94,.13,.07],wood,layers.crate);box([0,y,-1.15],[2.94,.13,.07],wood,layers.crate);for(const x of [-1.5,1.5])box([x,y,0],[.07,.13,2.26],wood,layers.crate);}
+  variant('A02','crate',(g,d)=>{box([0,1.56,1.08],[2.84,.326,.085],crateWood,g);if(d){detail(path([[-.9,1.61,1.126],[-.71,1.64,1.128],[-.48,1.67,1.13],[-.28,1.65,1.128],[.12,1.70,1.127]],.008,new THREE.MeshStandardMaterial({color:'#382b20',roughness:1}),g));detail(path([[-.48,1.67,1.13],[-.34,1.72,1.13],[-.12,1.74,1.13]],.004,darkSteel,g));}});
+  // Keep all fittings inside the original rail envelope and on their moving panels.
+  for(const x of [-1.27,0,1.27])for(const side of [-1,1]){
+    chamferedBox([x,1.49,side*1.14],[.12,2.22,.065],.009,battenWood,layers.crate);
+    for(const y of [.55,1.03,1.72,2.36])faceFastener([x,y,side*1.1725],'z',side,.015,layers.crate);
+  }
+  for(const side of [-1,1])for(const z of [-.94,.94]){
+    chamferedBox([side*1.49,1.49,z],[.065,2.22,.12],.009,battenWood,layers.crate);
+    for(const y of [.55,1.03,1.72,2.36])faceFastener([side*1.5225,y,z],'x',side,.015,layers.crate);
+  }
+  for(const y of [.45,2.48])for(const side of [-1,1]){
+    chamferedBox([0,y,side*1.15],[2.94,.13,.07],.012,crateWood,layers.crate);
+    chamferedBox([side*1.50,y,0],[.07,.13,2.26],.012,crateWood,layers.crate);
+    for(const corner of [-1,1]){
+      // Folded reinforcement sits on the rail chamfer, clear of the straps and graphics.
+      box([corner*1.392,y+.059,side*1.18],[.15,.011,.009],cornerSteel,layers.crate);
+      box([side*1.53,y+.059,corner*1.066],[.009,.011,.12],cornerSteel,layers.crate);
+      faceFastener([corner*1.31,y+.056,side*1.181],'z',side,.012,layers.crate,cornerSteel);
+      faceFastener([side*1.531,y+.056,corner*.94],'x',side,.012,layers.crate,cornerSteel);
+    }
+  }
   variant('A04','crate',(g,d)=>{
     const geo=new THREE.BoxGeometry(2.96,.08,2.27,20,1,16),a=geo.attributes.position;
-    if(d)for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,a.getY(i)-.19*Math.max(0,1-(x/1.49)**2)*Math.max(0,1-(z/1.15)**2));}geo.computeVertexNormals();mesh(geo,wood,[0,2.71,0],g);
-    for(const z of [-.85,.85])box([0,2.76,z],[3.0,.09,.13],wood,g);
+    if(d)for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,a.getY(i)-.19*Math.max(0,1-(x/1.49)**2)*Math.max(0,1-(z/1.15)**2));}geo.computeVertexNormals();mesh(geo,crateWood,[0,2.71,0],g);
+    for(const side of [-1,1]){
+      chamferedBox([0,2.76,side*.85],[3.0,.09,.13],.011,crateWood,g);
+      for(const x of [-1.28,-.22,.53,1.28])faceFastener([x,2.771,side*.785],'z',-side,.014,g);
+    }
+    if(d)g.traverse(o=>{if(o.isMesh)o.userData.damageEnvelope=true;});
   });
   const stain=canvasTexture('water',c=>{c.clearRect(0,0,512,512);c.fillStyle='#63422455';c.beginPath();c.moveTo(0,512);for(let x=0;x<=512;x+=8)c.lineTo(x,100+rand()*25);c.lineTo(512,512);c.fill();c.strokeStyle='#60401b99';c.lineWidth=4;c.beginPath();for(let x=0;x<=512;x+=8){const y=106+Math.sin(x*.04)*4;if(x===0)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();for(let i=0;i<150;i++){c.fillStyle='#49321b0c';c.fillRect(rand()*512,130+rand()*380,3,rand()*170);}});
   variant('A05','crate',(g,d)=>{if(d)decal(stain,[1.477,.66,-.12],[1.82,.53],g,'x');});
   const mouldTex=canvasTexture('mould',c=>{for(let i=0;i<600;i++){const x=256+(rand()-.5)*430,y=256+(rand()-.5)*340;if(rand()>(Math.abs(x-256)/256)) {c.fillStyle=rand()>.5?'#273b1b99':'#19201d99';c.beginPath();c.arc(x,y,2+rand()*8,0,Math.PI*2);c.fill();}}});
   variant('A06','crate',(g,d)=>{if(d)decal(mouldTex,[1.479,1.02,-.62],[.65,.45],g,'x');});
-  variant('A09','crate',(g,d)=>{if(d){for(let i=0;i<6;i++){const x=.78+(i%2)*.16,y=1.66+Math.floor(i/2)*.10;detail(cyl([x,y,1.131],.017,.01,steel,g,'z'));detail(box([x+.04,y,1.127],[.035,.012,.002],freshWood,g));}detail(box([.88,1.79,1.13],[.035,.17,.007],freshWood,g)).rotation.z=.4;}});
+  variant('A09','crate',(g,d)=>{if(d){for(let i=0;i<6;i++){const x=.78+(i%2)*.16,y=1.66+Math.floor(i/2)*.10;detail(cyl([x,y,1.131],.017,.01,steel,g,'z'));detail(box([x+.04,y,1.127],[.035,.012,.002],cutWood,g));}detail(box([.88,1.79,1.13],[.035,.17,.007],cutWood,g)).rotation.z=.4;}});
   // Silkscreen handling marks, generic crate identification and fictional treatment stamp.
   const handling=canvasTexture('handling',c=>{
     c.fillStyle='#26342be6';c.strokeStyle='#26342be6';c.lineWidth=10;c.lineCap='round';
@@ -228,45 +304,162 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('B02','monitors',(g,d)=>{decal(labelTexture('tilt'),[.82,1.56,1.114],[.30,.31],g);for(const x of [.78,.85])detail(ball([x,1.56,1.126],.018,d?red:painted,g));});
   variant('B03','monitors',(g,d)=>{if(!d)decal(labelTexture('backup'),[.07,1.56,1.115],[.29,.30],g);else{const residue=new THREE.MeshStandardMaterial({color:'#b4a477',roughness:.97,transparent:true,opacity:.72});detail(box([.07,1.56,1.118],[.25,.27,.008],residue,g));for(let i=0;i<8;i++)box([-.04+rand()*.23,1.44+rand()*.25,1.124],[.015,.02,.003],wood,g);}});
   variant('B05','monitors',(g,d)=>{box([1.12,.65,.75],[.28,.18,.12],graphite,g);detail(decal(labelTexture(d?'loggerBad':'loggerGood','#111f28',d?'#ff7164':'#94cbb0'),[1.12,.65,.813],[.23,.13],g));for(const x of [1.04,1.20])cyl([x,.65,.82],.008,.006,steel,g,'z');});
-  // Equipment: welded frame, removable panels, leveling feet and fasteners.
-  for(const x of [-.91,.91])for(const z of [-.61,.61]){
-    box([x,1.27,z],[.085,1.58,.085],painted);cyl([x,.51,z],.062,.09,darkSteel);cyl([x,.47,z],.09,.025,rubber);
+  const powderCoat = pbrMaterial(createPowderCoatPBRSet({ mobile }), .22, .72, .72);
+  const graphiteCoat = pbrMaterial(createPowderCoatPBRSet({ mobile, hero:false, graphite:true }), .24, .84, .7);
+  const brushedMetal = pbrMaterial(createBrushedMetalPBRSet({ mobile }), .87, 1.16, .82);
+  const machinedMetal = brushedMetal.clone();
+  machinedMetal.color.set('#e7ebef');
+  machinedMetal.metalness = .84;
+  const equipment = layers.equipment;
+  function equipmentBox(pos, size, bevel, material = powderCoat) {
+    return chamferedBox(pos, size, bevel, material, equipment);
   }
-  for(const y of [.57,1.32,2.06]){for(const z of [-.65,.65])box([0,y,z],[1.93,.07,.07],painted);for(const x of [-.95,.95])box([x,y,0],[.07,.07,1.37],painted);}
-  box([0,.56,0],[1.91,.05,1.3],graphite);
-  box([.98,1.29,0],[.04,1.42,1.34],painted);
-  box([0,1.28,-.68],[1.91,1.4,.04],painted);
-  box([-.5,1.05,.69],[.88,.93,.035],painted);box([.48,1.05,.69],[.90,.93,.035],painted);
-  for(const x of [-.13,.16]){box([x,1.10,.724],[.027,.19,.028],graphite);for(const y of [.69,1.42])cyl([x+(x<0?-.28:.28),y,.716],.012,.012,steel,layers.equipment,'z');}
-  for(let i=0;i<12;i++)box([.74,.76+i*.027,.716],[.19,.006,.008],darkSteel);
-  // Dent: deformed triangulated shell with the center exactly on the fork trajectory.
+
+  // Welded chassis and mounting skid.
+  for(const x of [-.91,.91])for(const z of [-.61,.61]){
+    equipmentBox([x,1.27,z],[.085,1.58,.085],.012);
+    cyl([x,.51,z],.062,.09,machinedMetal);
+    cyl([x,.47,z],.09,.025,rubber);
+    hardware(washer,[x,.526,z],.079,.034,graphiteCoat,equipment,'y');
+  }
+  for(const y of [.57,1.32,2.06]){
+    const material = y === .57 ? graphiteCoat : powderCoat;
+    for(const z of [-.65,.65])equipmentBox([0,y,z],[1.93,.07,.07],.011,material);
+    for(const x of [-.95,.95])equipmentBox([x,y,0],[.07,.07,1.37],.011,material);
+  }
+  box([0,.56,0],[1.91,.05,1.3],graphiteCoat);
+  for(const x of [-.72,.72])for(const z of [-.638,.689]){
+    equipmentBox([x,.525,z],[.18,.035,.124],.007,graphiteCoat);
+    faceFastener([x,.5425,z > 0 ? .725 : -.615],'y',1,.024,equipment);
+  }
+
+  // Gaskets behind the service skins show through the gaps between the panels and frame.
+  for(const side of [-1,1]){
+    for(const z of [-.667,.667])box([side*.969,1.29,z],[.045,1.43,.021],recessMetal);
+    for(const y of [.581,1.999])box([side*.969,y,0],[.045,.022,1.34],recessMetal);
+  }
+  equipmentBox([.98,1.29,0],[.04,1.42,1.34],.008);
+  equipmentBox([0,1.28,-.68],[1.91,1.4,.04],.008);
+  for(const y of [.625,1.955])for(const z of [-.62,0,.62])faceFastener([1,y,z],'x',1,.014,equipment);
+  for(const y of [.625,1.935])for(const x of [-.90,.90])faceFastener([x,y,-.6962],'z',-1,.014,equipment);
+
+  box([-.005,1.05,.665],[1.89,.948,.024],recessMetal);
+  const leftPull = [-.125,1.13,.053,.195];
+  const rightPull = [.105,1.13,.053,.195];
+  const grille = [.725,.876,.286,.264];
+  function serviceDoor(x, width, openings) {
+    const height = .93, depth = .035, y = 1.05, z = .69, bevel = .006;
+    const shell = createBeveledBoxGeometry(width,height,depth,bevel).toNonIndexed();
+    const attributes = { position:[], normal:[], uv:[] };
+    const frontZ = depth / 2;
+    for (let i = 0; i < shell.attributes.position.count; i += 3) {
+      if (shell.attributes.normal.getZ(i) === 1) continue;
+      for(const [name, array] of Object.entries(attributes)){
+        const attribute = shell.attributes[name], start = i * attribute.itemSize;
+        array.push(...attribute.array.subarray(start, start + 3 * attribute.itemSize));
+      }
+    }
+    shell.dispose();
+    function face(x0, x1, y0, y1) {
+      for (const [u,v] of [[x0,y0],[x1,y0],[x1,y1],[x0,y0],[x1,y1],[x0,y1]]) {
+        attributes.position.push(u,v,frontZ);
+        attributes.normal.push(0,0,1);
+        attributes.uv.push(.5+u/width,.5+v/height);
+      }
+    }
+    const left = -width/2+bevel, right = -left, top = height/2-bevel;
+    let bottom = -top;
+    // Openings are ordered from bottom to top so the face stays a single skin with continuous UVs.
+    for (const [ox,oy,w,h] of openings) {
+      const low = oy-y-h/2, high = oy-y+h/2;
+      face(left,right,bottom,low);
+      face(left,ox-x-w/2,low,high);
+      face(ox-x+w/2,right,low,high);
+      bottom = high;
+    }
+    face(left,right,bottom,top);
+    const geometry = new THREE.BufferGeometry();
+    for (const [name,array] of Object.entries(attributes)) {
+      geometry.setAttribute(name,new THREE.Float32BufferAttribute(array,name==='uv' ? 2 : 3));
+    }
+    mesh(geometry,powderCoat,[x,y,z]);
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      faceFastener([x+sx*(width/2-.047),y+sy*.416,.7075],'z',1,.013,equipment);
+    }
+  }
+  function recessedTrim([x,y,w,h], rimWidth, material) {
+    box([x,y,.677],[w,h,.008],recessMetal);
+    for(const side of [-1,1]){
+      box([x,y+side*(h-rimWidth)/2,.697],[w,rimWidth,.026],material);
+      box([x+side*(w-rimWidth)/2,y,.697],[rimWidth,h-2*rimWidth,.026],material);
+    }
+  }
+  serviceDoor(-.5,.88,[leftPull]);
+  serviceDoor(.48,.90,[grille,rightPull]);
+  for(const pull of [leftPull,rightPull]){
+    recessedTrim(pull,.005,graphiteCoat);
+    const [x,y] = pull;
+    box([x,y+.016,.699],[.022,.12,.012],graphiteCoat);
+    box([x,y+.016,.705],[.014,.114,.003],machinedMetal);
+  }
+  for(const x of [-.908,.897])for(const y of [.75,1.36]){
+    equipmentBox([x,y,.71],[.043,.085,.021],.004,graphiteCoat);
+    cyl([x+(x<0 ? -.016 : .016),y,.724],.008,.086,machinedMetal);
+  }
+  recessedTrim(grille,.013,graphiteCoat);
+  for(let i=0;i<8;i++){
+    const slat = box([grille[0],.772+i*.029,.695],[.258,.016,.025],graphiteCoat);
+    slat.rotation.x=-.53;
+  }
+
+  // The left service skin keeps its original fork-impact deformation.
   variant('G01','equipment',(g,d)=>{
     const geo=new THREE.PlaneGeometry(1.34,1.42,30,26),a=geo.attributes.position;
     for(let i=0;i<a.count;i++){const u=a.getX(i),v=a.getY(i);const z=u,wy=v+1.29;const depth=d?.14*Math.exp(-((z-.34)**2/.032+(wy-1.12)**2/.018)):0;a.setZ(i,-depth);}
-    geo.computeVertexNormals();const m=mesh(geo,painted,[-1.0,1.29,0],g);m.rotation.y=-Math.PI/2;
-    for(const z of [-.59,.59])for(const y of [.64,1.94])cyl([-1.012,y,z],.012,.015,steel,g,'x');
+    geo.computeVertexNormals();const m=mesh(geo,powderCoat,[-1.0,1.29,0],g);m.rotation.y=-Math.PI/2;
+    for(const z of [-.59,.59])for(const y of [.64,1.94]){
+      hardware(washer,[-1.003,y,z],.017,.007,recessMetal,g,'x');
+      hardware(hexHead,[-1.012,y,z],.012,.015,screwMetal,g,'x');
+    }
+    for(const y of [.64,1.94])faceFastener([-1,y,0],'x',-1,.014,g);
   });
-  // Brushed chamber, flange rings, viewport, bolts and gas delivery lines.
-  cyl([.39,1.77,-.14],.40,.74,aluminum);cyl([.39,2.145,-.14],.46,.055,steel);cyl([.39,1.405,-.14],.45,.05,steel);
-  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;cyl([.39+Math.cos(a)*.423,2.187,-.14+Math.sin(a)*.423],.025,.03,darkSteel);}
-  cyl([.39,1.79,.275],.17,.08,steel,layers.equipment,'z');cyl([.39,1.79,.323],.123,.021,new THREE.MeshStandardMaterial({color:'#19445c',metalness:.65,roughness:.17}),layers.equipment,'z');
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl([.39+Math.cos(a)*.15,1.79+Math.sin(a)*.15,.325],.014,.016,darkSteel,layers.equipment,'z');}
-  for(const x of [.80,.90]){path([[x,.82,-.57],[x,1.7,-.57],[x,1.95,-.49],[.55,2.01,-.45]],.018,steel);for(const y of [1.0,1.48])cyl([x,y,-.57],.027,.055,aluminum);}
-  path([[-.76,.9,-.5],[-.7,1.1,-.56],[-.54,1.5,-.55],[-.3,1.6,-.45]],.018,darkSteel);
-  for(let i=0;i<4;i++){path([[.70+i*.035,1.17,.67],[.7+i*.035,.87,.62],[.35+i*.035,.68,.4]],.008,i%2?graphite:darkSteel);}
-  // Linear rail and generic two link robot.
-  box([-.53,1.51,-.1],[.19,.09,1.07],darkSteel);for(const x of [-.59,-.47])box([x,1.57,-.1],[.02,.03,1.02],steel);
-  cyl([-.53,1.65,-.18],.17,.15,graphite);cyl([-.53,1.74,-.18],.15,.05,aluminum);
-  link([-.53,1.78,-.18],[-.77,2.03,.08],.065,painted,layers.equipment);cyl([-.77,2.03,.08],.09,.15,darkSteel,layers.equipment,'z');
-  link([-.77,2.03,.08],[-.26,2.09,.29],.052,painted,layers.equipment);cyl([-.26,2.09,.29],.07,.10,steel);
-  box([-.15,2.11,.29],[.27,.025,.13],steel);for(const z of [.25,.33])box([.01,2.11,z],[.14,.018,.018],steel);
+
+  // Brushed chamber, flange rings, viewport and gas delivery lines.
+  cyl([.39,1.77,-.14],.40,.74,brushedMetal);
+  cyl([.39,2.145,-.14],.46,.055,machinedMetal);
+  cyl([.39,1.405,-.14],.45,.05,machinedMetal);
+  for(let i=0;i<12;i++){
+    const angle=i/12*Math.PI*2, x=.39+Math.cos(angle)*.423, z=-.14+Math.sin(angle)*.423;
+    hardware(washer,[x,2.175,z],.028,.008,recessMetal,equipment,'y');
+    hardware(hexHead,[x,2.187,z],.023,.03,screwMetal,equipment,'y');
+    hardware(hexHead,[x,1.436,z],.018,.015,screwMetal,equipment,'y');
+  }
+  cyl([.39,1.79,.275],.17,.08,machinedMetal,equipment,'z');
+  cyl([.39,1.79,.323],.123,.021,new THREE.MeshStandardMaterial({color:'#19445c',metalness:.65,roughness:.17}),equipment,'z');
+  for(let i=0;i<8;i++){
+    const angle=i/8*Math.PI*2;
+    hardware(hexHead,[.39+Math.cos(angle)*.15,1.79+Math.sin(angle)*.15,.325],.014,.016,screwMetal,equipment,'z');
+  }
+  for(const x of [.80,.90]){
+    path([[x,.82,-.57],[x,1.7,-.57],[x,1.95,-.49],[.55,2.01,-.45]],.018,brushedMetal);
+    for(const y of [1.0,1.48])hardware(hexHead,[x,y,-.57],.027,.055,machinedMetal,equipment,'y');
+  }
+  path([[-.76,.9,-.5],[-.7,1.1,-.56],[-.54,1.5,-.55],[-.3,1.6,-.45]],.018,machinedMetal);
+  for(let i=0;i<4;i++)path([[.70+i*.035,1.17,.67],[.7+i*.035,.87,.62],[.35+i*.035,.68,.4]],.008,i%2?graphiteCoat:machinedMetal);
+  // Linear rail carriage and handling arm.
+  equipmentBox([-.53,1.51,-.1],[.19,.09,1.07],.009,machinedMetal);
+  for(const x of [-.59,-.47])box([x,1.57,-.1],[.02,.03,1.02],brushedMetal);
+  cyl([-.53,1.65,-.18],.17,.15,graphiteCoat);cyl([-.53,1.74,-.18],.15,.05,machinedMetal);
+  link([-.53,1.78,-.18],[-.77,2.03,.08],.065,powderCoat,equipment);cyl([-.77,2.03,.08],.09,.15,graphiteCoat,equipment,'z');
+  link([-.77,2.03,.08],[-.26,2.09,.29],.052,powderCoat,equipment);cyl([-.26,2.09,.29],.07,.10,machinedMetal);
+  box([-.15,2.11,.29],[.27,.025,.13],machinedMetal);for(const z of [.25,.33])box([.01,2.11,z],[.14,.018,.018],machinedMetal);
   // Remaining anchor points, sealed gas ports and a connector dust cover.
   for(const x of [-.86,.86])for(const z of [-.62,.62]){box([x,.487,z],[.15,.018,.13],steel,layers.base);cyl([x,.511,z],.022,.055,darkSteel,layers.base);cyl([x,.542,z],.033,.018,steel,layers.base);}
   const blueCap=new THREE.MeshStandardMaterial({color:'#557e9c',roughness:.65});
-  for(const y of [1.22,1.42]){cyl([.96,y,-.49],.03,.14,steel,layers.equipment,'x');cyl([1.04,y,-.49],.042,.035,blueCap,layers.inner,'x');}
+  for(const y of [1.22,1.42]){cyl([.96,y,-.49],.03,.14,machinedMetal,layers.equipment,'x');cyl([1.04,y,-.49],.042,.035,blueCap,layers.inner,'x');}
   box([.76,1.16,.79],[.19,.11,.025],esd,layers.inner);
   // Screen and buttons on the operator console.
-  box([.24,1.81,.75],[.63,.49,.13],graphite);box([.24,1.81,.82],[.57,.43,.02],rubber);
+  equipmentBox([.24,1.81,.75],[.63,.49,.13],.01,graphiteCoat);box([.24,1.81,.82],[.57,.43,.02],rubber);
   variant('G14','equipment',(g,d)=>{const screen=decal(labelTexture(d?'screenFail':'screenOK','#102936',d?'#fa8a7c':'#86cbb5'),[.27,1.80,.835],[.49,.35],g);screen.userData.normalScreen=!d;});
   for(const [x,m] of [[.04,red],[.18,yellow],[.32,graphite],[.46,steel]])cyl([x,1.50,.78],.024,.025,m,layers.equipment,'z');
   // Anchor damage, shifted footprint, broken bracing and cushioning.
@@ -305,8 +498,8 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('F04','inner',(g,d)=>{detail(cyl([.96,1.57,-.25],.042,.16,steel,g,'x'));detail(cyl([1.045,1.57,-.25],.03,.006,rubber,g,'x'));if(!d)cyl([1.05,1.57,-.25],.05,.045,red,g,'x');else cyl([.94,.535,-.32],.05,.045,red,g,'z');});
   variant('F06','inner',(g,d)=>{if(!d)box([-.45,1.88,-.18],[.4,.055,.07],yellow,g);else{box([-.59,1.88,-.18],[.14,.055,.07],yellow,g);const m=box([-.32,1.875,-.18],[.15,.055,.07],yellow,g);m.rotation.z=-.13;}for(const x of [-.64,-.25]){box([x,1.79,-.18],[.035,.2,.07],yellow,g);cyl([x,1.90,-.18],.024,.03,darkSteel,g);}g.traverse(o=>{if(o.isMesh)o.userData.focusDetail=true;});});
   const rustTex=canvasTexture('rust',c=>{for(let i=0;i<500;i++){c.fillStyle=['#93522d99','#783a1daa','#d67e3699'][i%3];c.beginPath();c.arc(rand()*512,rand()*512,rand()*15,0,7);c.fill();}});
-  variant('G04','equipment',(g,d)=>{box([-.65,.69,.735],[.36,.24,.015],steel,g);if(d)decal(rustTex,[-.65,.69,.746],[.35,.23],g);});
-  variant('G05','equipment',(g,d)=>{box([.76,1.16,.73],[.17,.09,.05],graphite,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,steel,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:painted,g));}});
+  variant('G04','equipment',(g,d)=>{chamferedBox([-.65,.69,.735],[.36,.24,.015],.003,machinedMetal,g);if(d)decal(rustTex,[-.65,.69,.746],[.35,.23],g);});
+  variant('G05','equipment',(g,d)=>{chamferedBox([.76,1.16,.73],[.17,.09,.05],.005,graphiteCoat,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,machinedMetal,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:painted,g));}});
   // Accessory carton and a strapped document pouch on the same skid.
   box([1.22,.68,-.45],[.35,.48,.65],wood,layers.accessory);box([1.22,.93,-.45],[.36,.025,.66],freshWood,layers.accessory);box([1.22,.68,-.11],[.035,.49,.01],darkSteel,layers.accessory);
   decal(labelTexture('accessories'),[1.22,.73,-.103],[.29,.22],layers.accessory);
@@ -355,5 +548,5 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function setHumidity(value){hicMaterials.forEach((m,i)=>m.material.color.set('#6589c8').lerp(new THREE.Color('#d897af'),clamp((value-(i+1)*10+7)/14,0,1)));}
   function setScenario(step){scenarioGroup.visible=step>=0;tine.position.x=step===0?-2.55:-1.52;}
   function updateHighlight(){if(selected&&variants[selected]){const v=variants[selected];selectBox.box.setFromObject(v.state?v.damaged:v.normal);}}
-  return {refreshLanguage:()=>localizedTextures.forEach(redraw=>redraw()),root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,updateHighlight};
+  return {disposeLighting:ibl.dispose,refreshLanguage:()=>localizedTextures.forEach(redraw=>redraw()),root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,updateHighlight};
 }

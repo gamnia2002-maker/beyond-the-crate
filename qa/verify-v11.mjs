@@ -90,8 +90,9 @@ for(const name of ['i18n','quiz','pod','evidence','report']){
   const code=fs.readFileSync(path.join(root,`js/${name}.js`),'utf8').replace(/from '\.\/(i18n|evidence|pod)\.js'/g,(_,module)=>`from './${module}.mjs'`);
   fs.writeFileSync(path.join(temp,`${name}.mjs`),code);
 }
-let sceneCode=fs.readFileSync(path.join(root,'js/scene.js'),'utf8').replace("from 'three'",`from '${threeURL}'`).replace("from './i18n.js'",`from '${url('i18n.mjs')}'`);
-sceneCode=sceneCode.replace(/^  const pmrem=.*\n/m,'');
+const realismCode=fs.readFileSync(path.join(root,'js/realism-utils.js'),'utf8').replace("from 'three'",`from '${threeURL}'`);
+fs.writeFileSync(path.join(temp,'realism-utils.mjs'),realismCode);
+const sceneCode=fs.readFileSync(path.join(root,'js/scene.js'),'utf8').replace("from 'three'",`from '${threeURL}'`).replace("from './i18n.js'",`from '${url('i18n.mjs')}'`).replace("from './realism-utils.js'",`from '${url('realism-utils.mjs')}'`);
 fs.writeFileSync(path.join(temp,'scene.mjs'),sceneCode);
 const rendererStub=`import * as REAL from '${threeURL}';
 const THREE={...REAL,WebGLRenderer:class{constructor(){this.domElement=document.createElement('canvas');this.shadowMap={};this.capabilities={getMaxAnisotropy:()=>4};}setPixelRatio(){}setSize(){}render(scene,camera){scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);}}};`;
