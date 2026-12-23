@@ -17,7 +17,7 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
 
-## v1.5 Round 2（變更在工作目錄，尚未提交，待驗證）
+## v1.5 Round 2（已提交為 `f7eb882`，完整回歸已通過，待審閱）
 
 分支 `feature/v1.5-immersive-cargo-inspection`，以 Round 1 的 `9799d73` 為基礎。沒有新增 Service Worker（保留給 v1.6）、外部資源、CDN 或 GLB。31 個熱點的座標、七層順序、測驗、POD、13 項清單與檢查紀錄的內容均未更動。
 
@@ -54,9 +54,11 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 
 ### 驗證狀態
 
-- 本次執行環境未核准 `node` 與 `npm`，`node --check` 與 `npm run test:evidence-data` 皆無法執行。
-- 依本輪指示未執行完整 Playwright。`qa/verify-v11.mjs`、畫面截圖、實機觸控與影格時間也都尚未驗證。
-- 以上變更只經過靜態檢視。取證測試的實際耗時、著色器編譯結果與 375 × 667 的有效 3D 高度，須於合併前確認。
+- 第二輪動態驗收（Stage 2B，2026-12-24 臺北時間）：以與 v1.4 基準相同的固定鏡位擷取 10 張 1280 × 800 截圖與 30 秒 1280 × 720、15 fps 影片，並合成左右並排的 v1.4 與 v1.5 對照影片。另擷取 iPhone 390 × 844 中英文截圖，右下角上一層／下一層為 60 × 48 px，畫質選單顯示三檔選項，頁面無主控台或程式錯誤，`scrollWidth` 與 `clientWidth` 皆為 390，沒有水平溢出。
+- `npm run test:evidence-data`：1 項通過，0 項失敗。
+- 完整多裝置 Playwright 回歸（六個專案，共 150 項）：144 項通過、6 項依設計略過、0 項失敗，耗時 18.2 分鐘。`tests/hotspot-evidence.spec.mjs` 在六個專案皆通過，最慢為 `chromium-desktop` 的 10.8 秒，未再發生 SwiftShader 逾時。新增的 `tests/quality.spec.mjs` 兩項測試在六個專案皆通過。
+- 略過的 6 項皆為依裝置條件設計的略過：桌機兩個專案略過觸控目標尺寸測試與小螢幕測試，390 手機兩個專案略過小螢幕測試。
+- 尚未驗證：`qa/verify-v11.mjs`、實機觸控與實機影格時間。
 - `assets/photo-guides/` 的四張圖卡仍為舊版場景。
 
 ## v1.5 Round 1（已提交為 `9799d73`）
