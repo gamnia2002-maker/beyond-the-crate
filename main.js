@@ -269,6 +269,24 @@ function openHotspot(id,instant=true) {
   h.related.forEach(other=>{const item=byId[other];if(!item)return;const b=document.createElement('button');b.dataset.hotspot=item.id;b.textContent=`${item.id} ${hotspotTitle(item)}`;b.addEventListener('click',()=>openHotspot(other,false));$('related-hotspots').lastElementChild.appendChild(b);});
   applyStaticText($('info-panel'));updateHotspotText();$('panel-scroll').scrollTop=0;scene.updateMatrixWorld(true);const delta=pointFor(h).sub(vec(h.position));moveCamera(h.camera,instant,delta);updateMarkers();render();
 }
+// The exterior indicators also open from the model itself, not only from their markers.
+const indicatorIds=['B01','B02','B03'],raycaster=new THREE.Raycaster();
+let pressedAt=null;
+function pickIndicator(event) {
+  if(!world||!pressedAt||state.stage!==1||state.closed||state.intro||state.scenario>=0)return;
+  if(Math.hypot(event.clientX-pressedAt[0],event.clientY-pressedAt[1])>6)return;
+  scene.updateMatrixWorld(true);
+  raycaster.setFromCamera(new THREE.Vector2(event.clientX/innerWidth*2-1,1-event.clientY/innerHeight*2),camera);
+  const shown=object=>{for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;};
+  const {crate,straps,tarp}=world.layers;
+  const hit=raycaster.intersectObjects([crate,straps,tarp],true).find(({object})=>shown(object));
+  for(let o=hit?.object;o;o=o.parent){
+    const id=indicatorIds.find(id=>world.variants[id].host===o);
+    if(id){openHotspot(id,false);return;}
+  }
+}
+renderer.domElement.addEventListener('pointerdown',event=>{pressedAt=[event.clientX,event.clientY];});
+renderer.domElement.addEventListener('click',pickIndicator);
 function updateStateToggle(){const damaged=state.damaged[state.selected]!==false;$('normal-state').setAttribute('aria-pressed',String(!damaged));$('damaged-state').setAttribute('aria-pressed',String(damaged));$('severity').textContent=t(damaged?'exception':'normalExample');}
 function setDamaged(id,value){if(!byId[id])return;state.damaged[id]=Boolean(value);world.setDamage(id,Boolean(value));if(state.selected===id)updateStateToggle();render();}
 function closePanel(reset=true){if(!world)return;const was=state.selected;state.selected=null;$('info-panel').hidden=true;document.body.classList.remove('panel-open');world.select(null);cameraOffset();if(reset&&was)moveCamera(defaults[state.stage-1],false);render();}

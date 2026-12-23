@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { t, getLang } from './i18n.js';
 import {
   createWoodPBRSet, createBrushedMetalPBRSet, createPowderCoatPBRSet, createVacuumFoilPBRSet,
-  createBeveledBoxGeometry, createIndustrialIBL, createContactShadow
+  createTarpCanvasPBRSet, createTarpSeamPBRSet, createStretchFilmSet, ClearPlasticMaterial,
+  createBeveledBoxGeometry, createIndustrialIBL, createContactShadow, roundedRectPath, seededRandom
 } from './realism-utils.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -40,7 +41,6 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const yellow = new THREE.MeshStandardMaterial({color:'#efbd32',metalness:.25,roughness:.45});
   const red = new THREE.MeshStandardMaterial({color:'#e5322d',roughness:.5});
   const foam = new THREE.MeshStandardMaterial({color:'#d3b5ba',roughness:1});
-  const tarp = new THREE.MeshStandardMaterial({color:'#354a40',roughness:.91,side:THREE.DoubleSide});
   const pe = new THREE.MeshStandardMaterial({color:'#b6d6dc',transparent:true,opacity:.13,roughness:.35,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
   const esd = new THREE.MeshStandardMaterial({color:'#d49eb7',transparent:true,opacity:.29,roughness:.5,side:THREE.DoubleSide,depthWrite:false});
   const geometries = {box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,24),ball:new THREE.SphereGeometry(1,10,7)};
@@ -283,6 +283,175 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   decal(labelTexture('id'),[.66,.87,1.127],[.47,.39],layers.crate);
   decal(labelTexture('ippc'),[1.478,1.81,.35],[.45,.32],layers.crate,'x',.85);
   const sling=labelTexture('sling');decal(sling,[-1.482,.58,-.59],[.38,.29],layers.crate,'nx',.8);
+  // Transit indicators are taped to the outer face of one front plank, between the frame battens
+  // and the strap. They belong to the front panel, so they leave the scene with the crate.
+  const plankFace = 1.1225, indicatorY = 1.53;
+  const tapeFoam = new THREE.MeshStandardMaterial({ color:'#cfc6ab', roughness:.96 });
+  const casingPlastic = new THREE.MeshStandardMaterial({ color:'#eeece4', roughness:.38 });
+  const bezelPlastic = new THREE.MeshStandardMaterial({ color:'#dfe2e0', roughness:.27 });
+  const windowTray = new THREE.MeshStandardMaterial({ color:'#b7bebd', roughness:.7 });
+  const untriggered = new THREE.MeshStandardMaterial({ color:'#e8edec', roughness:.24 });
+  const triggered = new THREE.MeshStandardMaterial({ color:'#e01f19', roughness:.24 });
+  const clearWindow = new ClearPlasticMaterial({
+    color:'#f4fafb', transparent:true, opacity:.07, roughness:.06, ior:1.49, clearcoat:1,
+    clearcoatRoughness:.03, envMapIntensity:1.1, depthWrite:false
+  });
+  function fitText(c, text, x, y, size, maxWidth, weight = '') {
+    c.font = `${weight}${size}px sans-serif`;
+    const width = c.measureText(text).width;
+    if (width > maxWidth) c.font = `${weight}${size * maxWidth / width}px sans-serif`;
+    c.fillText(text, x, y);
+  }
+  // Printed faces share one layout: header, English line, window area, specification line.
+  function printedFace(key, header, details) {
+    return canvasTexture(`print-${key}`, c => {
+      const copy = t('canvas')[key], single = copy.length < 3;
+      c.fillStyle = '#f5f2e9'; c.fillRect(0,0,512,512);
+      c.fillStyle = header; c.fillRect(0,0,512,96); c.fillRect(0,500,512,12);
+      c.strokeStyle = '#2a3033'; c.lineWidth = 3; c.strokeRect(9,105,494,386);
+      c.textAlign = 'center';
+      c.fillStyle = '#ffffff'; fitText(c,copy[0],256,69,58,470,'bold ');
+      c.fillStyle = '#2a3033';
+      if (!single) fitText(c,copy[1],256,146,34,450,'bold ');
+      fitText(c,copy[single ? 1 : 2],256,474,28,400);
+      details(c);
+    }, true);
+  }
+  function legendSwatch(c, x, color) {
+    c.fillStyle = color; c.strokeStyle = '#2a3033'; c.lineWidth = 3;
+    c.beginPath(); c.arc(x,412,17,0,Math.PI*2); c.fill(); c.stroke();
+  }
+  function legendArrow(c) {
+    c.fillStyle = '#2a3033'; c.fillRect(226,409,40,6);
+    c.beginPath(); c.moveTo(264,399); c.lineTo(286,412); c.lineTo(264,425); c.fill();
+  }
+  const shockFace = printedFace('shock','#b8332b',c => {
+    c.fillStyle = '#2a3033';
+    for (let i = 0; i <= 30; i++) c.fillRect(105 + i * 10,342,i % 5 ? 2 : 4,i % 5 ? 13 : 25);
+    legendSwatch(c,190,'#f8faf9'); legendArrow(c); legendSwatch(c,322,'#e01f19');
+  });
+  const tiltFace = printedFace('tilt','#245777',c => {
+    c.strokeStyle = '#2a3033';
+    for (const x of [138,374]) for (let i = 0; i < 24; i++) {
+      const angle = i / 24 * Math.PI * 2, reach = i % 6 ? 105 : 113;
+      c.lineWidth = i % 6 ? 2 : 4;
+      c.beginPath(); c.moveTo(x + Math.cos(angle) * 97,262 + Math.sin(angle) * 87);
+      c.lineTo(x + Math.cos(angle) * reach,262 + Math.sin(angle) * reach * .9); c.stroke();
+    }
+    legendSwatch(c,190,'#f8faf9'); legendArrow(c); legendSwatch(c,322,'#e01f19');
+  });
+  const spareFace = printedFace('backup','#56656a',c => {
+    c.strokeStyle = '#7b8588'; c.lineWidth = 2;
+    for (const y of [368,392,416]) { c.beginPath(); c.moveTo(80,y); c.lineTo(432,y); c.stroke(); }
+  });
+  function indicatorCase(x, face, parent) {
+    chamferedBox([x,indicatorY,plankFace+.0012],[.228,.258,.0036],.001,tapeFoam,parent);
+    chamferedBox([x,indicatorY,plankFace+.008],[.214,.244,.011],.0035,casingPlastic,parent);
+    const print = new THREE.MeshStandardMaterial({ map:face, roughness:.46, polygonOffset:true, polygonOffsetFactor:-2 });
+    mesh(new THREE.PlaneGeometry(.203,.233),print,[x,indicatorY,plankFace+.0142],parent);
+  }
+  function pillOutline(target, width, height) {
+    const r = height / 2, straight = width / 2 - r;
+    target.moveTo(-straight,-r); target.lineTo(straight,-r);
+    target.absarc(straight,0,r,-Math.PI/2,Math.PI/2,false);
+    target.lineTo(-straight,r);
+    target.absarc(-straight,0,r,Math.PI/2,Math.PI*1.5,false);
+    return target;
+  }
+  function viewingWindow(x, y, width, height, parent) {
+    const frame = pillOutline(new THREE.Shape(),width,height);
+    frame.holes.push(pillOutline(new THREE.Path(),width-.020,height-.020));
+    const bezel = new THREE.ExtrudeGeometry(frame,{
+      depth:.007, bevelEnabled:true, bevelThickness:.002, bevelSize:.002, bevelSegments:2, curveSegments:mobile ? 8 : 14
+    });
+    mesh(bezel,bezelPlastic,[x,y,plankFace+.0162],parent);
+    mesh(new THREE.ShapeGeometry(pillOutline(new THREE.Shape(),width-.014,height-.014),12),windowTray,[x,y,plankFace+.0150],parent);
+  }
+  function clearDome(geometry, x, y, scale, parent) {
+    const dome = mesh(geometry,clearWindow,[x,y,plankFace+.0205],parent,scale);
+    dome.castShadow = false;
+    return dome;
+  }
+  variant('B01','crate',(g,d) => {
+    const x = .55;
+    indicatorCase(x,shockFace,g);
+    viewingWindow(x,indicatorY,.150,.058,g);
+    const tube = mesh(new THREE.CapsuleGeometry(.0105,.086,5,14),d ? triggered : untriggered,[x,indicatorY,plankFace+.0205],g,[1,1,.48]);
+    tube.rotation.z = Math.PI/2;
+    detail(tube);
+    clearDome(new THREE.CapsuleGeometry(.0185,.091,8,20),x,indicatorY,[1,1,.44],g).rotation.z = Math.PI/2;
+  });
+  variant('B02','crate',(g,d) => {
+    const x = 1.08;
+    indicatorCase(x,tiltFace,g);
+    for (const side of [-1,1]) {
+      const cx = x + side * .0468, y = indicatorY - .003;
+      viewingWindow(cx,y,.0722,.072,g);
+      detail(mesh(geometries.ball,d ? triggered : untriggered,[cx,y-.006,plankFace+.0205],g,[.0165,.0165,.0095]));
+      clearDome(new THREE.SphereGeometry(1,24,14),cx,y,[.0262,.0262,.0135],g);
+    }
+  });
+  // Aged adhesive: uneven film, dirt caught along the rim and fibres left from the paper backing.
+  const residueFace = canvasTexture('indicator-residue',c => {
+    const random = seededRandom(3301);
+    c.clearRect(0,0,512,512);
+    c.fillStyle = 'rgba(203,184,132,.50)'; c.beginPath(); c.moveTo(16,18);
+    for (let i = 1; i <= 24; i++) c.lineTo(16+i*20,14+random()*9);
+    for (let i = 1; i <= 24; i++) c.lineTo(490+random()*9,18+i*19.6);
+    for (let i = 1; i <= 24; i++) c.lineTo(496-i*20,489+random()*9);
+    for (let i = 1; i <= 24; i++) c.lineTo(13+random()*9,488-i*19.6);
+    c.fill();
+    for (let i = 0; i < 150; i++) {
+      c.fillStyle = random() > .45 ? 'rgba(228,212,165,.13)' : 'rgba(120,93,50,.10)';
+      c.beginPath(); c.ellipse(32+random()*448,32+random()*448,8+random()*46,4+random()*18,random()*3,0,Math.PI*2); c.fill();
+    }
+    for (let i = 0; i < 420; i++) {
+      const side = Math.floor(random()*4), along = 14+random()*484, depth = 14+random()*random()*46;
+      const x = side < 2 ? along : side === 2 ? depth : 512-depth, y = side > 1 ? along : side === 0 ? depth : 512-depth;
+      c.fillStyle = `rgba(66,50,30,${.10+random()*.26})`; c.fillRect(x,y,2+random()*7,1+random()*4);
+    }
+    for (let i = 0; i < 70; i++) {
+      const x = 30+random()*430, y = 30+random()*430;
+      c.strokeStyle = `rgba(246,238,214,${.12+random()*.3})`; c.lineWidth = .7+random()*2;
+      c.beginPath(); c.moveTo(x,y); c.lineTo(x+12+random()*58,y-8-random()*38); c.stroke();
+    }
+    for (const [x,y,w,h] of [[30,30,118,64],[392,38,84,46],[42,408,72,70],[346,428,134,48],[226,236,66,30]]) {
+      c.fillStyle = 'rgba(236,230,212,.88)'; c.beginPath();
+      for (let i = 0; i < 18; i++) {
+        const angle = i/18*Math.PI*2, reach = .36+random()*.16;
+        c.lineTo(x+w/2+Math.cos(angle)*w*reach,y+h/2+Math.sin(angle)*h*reach);
+      }
+      c.fill();
+    }
+  });
+  variant('B03','crate',(g,d) => {
+    const x = .20;
+    if (!d) {
+      indicatorCase(x,spareFace,g);
+      viewingWindow(x,indicatorY,.112,.052,g);
+      const tube = mesh(new THREE.CapsuleGeometry(.0085,.056,5,14),untriggered,[x,indicatorY,plankFace+.0195],g,[1,1,.48]);
+      tube.rotation.z = Math.PI/2;
+      clearDome(new THREE.CapsuleGeometry(.0155,.058,8,20),x,indicatorY,[1,1,.44],g).rotation.z = Math.PI/2;
+      return;
+    }
+    const glue = new THREE.MeshStandardMaterial({
+      map:residueFace, transparent:true, roughness:.34, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2
+    });
+    detail(mesh(new THREE.PlaneGeometry(.228,.258),glue,[x,indicatorY,plankFace+.0010],g)).castShadow = false;
+    const paper = new THREE.MeshStandardMaterial({ color:'#e4decb', roughness:.93, side:THREE.DoubleSide });
+    for (const [dx,dy,width,height,turn,lift] of [
+      [-.080,.100,.044,.024,.35,.013],[.086,.106,.030,.016,2.7,.010],[-.090,-.092,.026,.030,-.5,.012],
+      [.074,-.105,.050,.019,3.35,.015],[.006,.010,.027,.012,1.1,.008],[.103,-.018,.019,.026,2.9,.009]
+    ]) {
+      const bit = new THREE.PlaneGeometry(width,height,7,2), a = bit.attributes.position;
+      for (let i = 0; i < a.count; i++) {
+        const along = a.getX(i)/width+.5;
+        a.setXYZ(i,a.getX(i),a.getY(i)*(1-.45*along+.12*Math.sin(along*17)),along*along*lift);
+      }
+      bit.computeVertexNormals();
+      mesh(bit,paper,[x+dx,indicatorY+dy,plankFace+.0018],g).rotation.z = turn;
+    }
+  });
   // Packing straps and corner protectors, with a separated hanging strap.
   for(const x of [-.54,.92]){
     box([x,2.82,0],[.045,.012,2.37],steel,layers.straps);
@@ -295,57 +464,246 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     else{box([-.54,1.98,1.19],[.045,1.61,.012],steel,g);path([[-.54,1.18,1.19],[-.54,1.12,1.25],[-.54,.98,1.37]],.018,steel,g);box([-.54,.64,1.19],[.045,.53,.012],steel,g);path([[-.54,.90,1.19],[-.54,1.02,1.28],[-.54,1.12,1.16]],.018,steel,g);}
   });
   // Both cloth poses touch the crate. The inspection pose folds over the rear edge.
+  // Roof, rounded edge and skirt read one height field, so the lid sag moves the whole drape.
   const tarpClosed = new THREE.Group(), tarpPulled = new THREE.Group();
   layers.tarp.add(tarpClosed,tarpPulled);
-  function roofHeight(x,z) {
-    const sag=variants.A04.state?.19:0;
-    let y=2.75-sag*Math.max(0,1-(x/1.49)**2)*Math.max(0,1-(z/1.15)**2);
-    if(Math.abs(Math.abs(z)-.85)<.09)y=Math.max(y,2.81);
-    if(Math.abs(x+.54)<.04||Math.abs(x-.92)<.04)y=Math.max(y,2.836);
-    return y+.012;
+  const mix = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
+  const tarpCanvas = pbrMaterial(createTarpCanvasPBRSet({ mobile }), 0, .72, .95);
+  const tarpSeam = pbrMaterial(createTarpSeamPBRSet({ mobile }), 0, .72, .9);
+  for (const material of [tarpCanvas,tarpSeam]) { material.side = THREE.DoubleSide; material.vertexColors = true; }
+  const eyeletMetal = new THREE.MeshStandardMaterial({ color:'#b3a67f', metalness:.86, roughness:.36 });
+  const eyeletHole = new THREE.MeshStandardMaterial({ color:'#11150f', roughness:1 });
+  const tarpPath = roundedRectPath(1.55,1.21,.05), foldZ = -.40, tarpTile = .5;
+  const tear = { x0:.56, x1:.92, z0:-.79, z1:-.45 };
+  const spaced = (from,to,count) => Array.from({ length:count+1 },(_,i) => mix(from,to,i/count));
+  const contact = (distance,reach) => distance <= 0 ? 1 : distance >= reach ? 0 : (1-distance/reach)**2;
+  const foldLine = distance => Math.max(0,1-Math.abs(distance)/.05);
+  const strapGap = x => Math.min(Math.abs(x+.54),Math.abs(x-.92));
+  function lidHeight(x,z) {
+    const sag = variants.A04.state ? .19 : 0;
+    return 2.752-sag*Math.max(0,1-(x/1.49)**2)*Math.max(0,1-(z/1.15)**2);
   }
+  // The cloth hangs between the lid rails, the straps and the corner protectors.
+  function roofHeight(x,z) {
+    const lid = lidHeight(x,z), gap = strapGap(x), edge = Math.abs(z);
+    const held = Math.max(
+      mix(lid,2.815,contact(Math.abs(edge-.85)-.078,.2)),
+      mix(lid,2.838,contact(gap-.032,.2)),
+      mix(lid,2.830,contact(gap-.085,.16)*contact(1.06-edge,.12))
+    );
+    const slack = .0035*(2+Math.sin(x*7.3+z*3.1)+Math.sin(z*10.7-x*4.2));
+    return held+.010+slack+.007*(foldLine(x+.17)+foldLine(x-1.22)+foldLine(z-.05));
+  }
+  // The pulled cloth ends in a loose roll that flattens out beside the existing tear.
+  const rollRadius = x => .022*(1+.25*Math.sin(x*9))*(1-smooth(x,.36,.50)*(1-smooth(x,.985,1.12)));
+  const rollLift = (x,z) => 2*rollRadius(x)*smooth(z,-.54,foldZ);
+  function tornEdge(x,z) {
+    const near = (a,b) => Math.abs(a-b) < 1e-6;
+    const fray = v => .008*Math.sin(v*83)+.005*Math.sin(v*191+1.2);
+    const insideX = x > tear.x0+1e-6 && x < tear.x1-1e-6, insideZ = z > tear.z0+1e-6 && z < tear.z1-1e-6;
+    if (insideZ && (near(x,tear.x0) || near(x,tear.x1))) return [x+fray(z),z];
+    if (insideX && (near(z,tear.z0) || near(z,tear.z1))) return [x,z+fray(x)];
+    return [x,z];
+  }
+  const roofSurface = pulled => (x,z,out,exact) => {
+    if (exact) [x,z] = tornEdge(x,z);
+    out.set(x,roofHeight(x,z)+(pulled ? rollLift(x,z) : 0),z);
+  };
+  function rollSurface(x,b,out) {
+    const radius = rollRadius(x)+.004, angle = b*Math.PI*.92;
+    out.set(x,roofHeight(x,foldZ)+rollLift(x,foldZ)-radius*(1-Math.cos(angle)),foldZ+radius*Math.sin(angle));
+  }
+  const fluteAt = s => {
+    const theta = s/tarpPath.length*Math.PI*2;
+    return [.5+.5*Math.sin(26*theta+.8*Math.sin(5*theta)),.5+.5*Math.sin(57*theta+1.9)];
+  };
+  // Skirt rows run from 0 to 1 around the rounded edge, then from 1 to 2 down to the hem.
+  const skirtSurface = pulled => (s,b,out) => {
+    const p = tarpPath.at(s), x = p.x-p.nx*.045, z = p.z-p.nz*.045;
+    const angle = Math.min(b,1)*Math.PI/2, hang = Math.max(0,b-1), [wide,narrow] = fluteAt(s);
+    const bulge = .10*p.nz*p.nz*contact(strapGap(p.x)-.085,.26)*(1-.3*hang);
+    const outward = (.049+bulge)*Math.sin(angle)+hang**1.3*(.028*wide+.011*narrow);
+    const top = roofHeight(x,z)+(pulled ? rollLift(x,z) : 0)-.045*(1-Math.cos(angle));
+    const hem = 2.18-.16*smooth(Math.abs(p.z),.80,1.16)+.008*Math.sin(s/tarpPath.length*Math.PI*38);
+    out.set(x+p.nx*outward,mix(top,hem,hang),z+p.nz*outward);
+  };
+  const skirtLength = b => b <= 1 ? b*.07 : .07+(b-1)*.74;
+  function roofTone(x,z) {
+    const patch = .98+.05*Math.sin(x*5.1+1.7)*Math.sin(z*6.3+.4)+.035*Math.sin(x*13+z*9);
+    const valley = .15*Math.exp(-(((strapGap(x)-.11)/.05)**2))+.11*Math.exp(-(((Math.abs(Math.abs(z)-.85)-.15)/.06)**2));
+    const k = patch-valley+.08*(foldLine(x+.17)+foldLine(x-1.22)+foldLine(z-.05));
+    return [k*1.04,k*1.01,k*.94];
+  }
+  function skirtTone(s,b) {
+    const hang = THREE.MathUtils.clamp(b-1,0,1), [wide,narrow] = fluteAt(s);
+    const k = mix(1,.76+.26*wide+.08*narrow,Math.sqrt(hang))-.10*smooth(hang,.72,1);
+    return [k*1.02,k,k*.95];
+  }
+  const slopeA = new THREE.Vector3(), slopeB = new THREE.Vector3(), sampled = new THREE.Vector3();
+  function clothNormal(surface,a,b,out) {
+    const e = .002;
+    surface(a+e,b,slopeA); surface(a-e,b,sampled); slopeA.sub(sampled);
+    surface(a,b+e,slopeB); surface(a,b-e,sampled); slopeB.sub(sampled);
+    return out.crossVectors(slopeB,slopeA).normalize();
+  }
+  // Named lines keep priority over the even spacing, so creases, seams and the tear stay sharp.
+  function gridLines(min,max,step,...groups) {
+    const lines = [min,max], clear = (value,gap) => lines.every(line => Math.abs(line-value) > gap);
+    for (const value of groups.flat()) if (value > min && value < max && clear(value,.009)) lines.push(value);
+    const count = Math.round((max-min)/step);
+    for (const value of spaced(min,max,count)) if (clear(value,step*.45)) lines.push(value);
+    return lines.sort((a,b) => a-b);
+  }
+  function drape(parent,material,as,bs,surface,{ lift = 0, tone, uv, skip } = {}) {
+    const columns = as.length, total = columns*bs.length, index = [];
+    const position = new THREE.BufferAttribute(new Float32Array(total*3),3);
+    const normal = new THREE.BufferAttribute(new Float32Array(total*3),3);
+    const uvs = new Float32Array(total*2), colors = new Float32Array(total*3);
+    bs.forEach((b,j) => as.forEach((a,i) => {
+      const k = j*columns+i;
+      uvs.set(uv ? uv(a,b) : [a/tarpTile,b/tarpTile],k*2);
+      if (tone) colors.set(tone(a,b),k*3);
+      if (i === columns-1 || j === bs.length-1 || skip?.((a+as[i+1])/2,(b+bs[j+1])/2)) return;
+      index.push(k,k+columns,k+1,k+1,k+columns,k+columns+1);
+    }));
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',position); geometry.setAttribute('normal',normal);
+    geometry.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+    if (tone) geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.setIndex(index);
+    const point = new THREE.Vector3(), direction = new THREE.Vector3();
+    function redrape() {
+      bs.forEach((b,j) => as.forEach((a,i) => {
+        const k = j*columns+i;
+        surface(a,b,point,true); clothNormal(surface,a,b,direction);
+        point.addScaledVector(direction,lift);
+        position.setXYZ(k,point.x,point.y,point.z); normal.setXYZ(k,direction.x,direction.y,direction.z);
+      }));
+      position.needsUpdate = normal.needsUpdate = true;
+      geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+    }
+    redrape();
+    const sheet = mesh(geometry,material,[0,0,0],parent);
+    sheet.userData.redrape = redrape;
+    return sheet;
+  }
+  const around = (centres,...offsets) => centres.flatMap(centre => offsets.map(offset => centre+offset));
+  const clothStep = mobile ? .06 : .042, tearCells = mobile ? 10 : 16, panelSeams = [-1.03,.19];
+  const tearX = spaced(tear.x0,tear.x1,tearCells), tearZ = spaced(tear.z0,tear.z1,tearCells);
+  const roofX = gridLines(-1.505,1.505,clothStep,tearX,around(panelSeams,-.022,.022),
+    around([-.54,.92],-.085,-.032,.032,.085),around([-.17,1.22],-.05,-.012,.012,.05));
+  const railZ = [-.928,-.772,.772,.928];
+  const roofZ = pulled => gridLines(-1.165,pulled ? foldZ : 1.165,clothStep,tearZ,railZ,around([.05],-.05,-.012,.012,.05));
+  const insideTear = (x,z) => x > tear.x0 && x < tear.x1 && z > tear.z0 && z < tear.z1;
+  const hemRow = 1.936, skirtEdge = mobile ? [0,.33,.66,1] : [0,.25,.5,.75,1];
+  const skirtRows = [...skirtEdge,...(mobile ? [1.1,1.28,1.46,1.64,1.8] : [1.06,1.16,1.28,1.4,1.52,1.64,1.76,1.86]),hemRow];
   function clothSurface(pulled,parent) {
-    const positions=[],uvs=[],indices=[],nx=64,nv=58;
-    for(let j=0;j<=nv;j++)for(let i=0;i<=nx;i++){
-      const u=i/nx,v=j/nv,x=(u-.5)*3.10;let y,z;
-      if(pulled){if(v<.60){z=THREE.MathUtils.lerp(-.40,-1.16,v/.60);y=roofHeight(x,z);}
-        else{z=-1.205;y=THREE.MathUtils.lerp(2.78,2.02,(v-.60)/.40);}}
-      else if(v<.19){z=1.205;y=THREE.MathUtils.lerp(2.02,2.78,v/.19);}
-      else if(v>.81){z=-1.205;y=THREE.MathUtils.lerp(2.78,2.02,(v-.81)/.19);}
-      else{z=THREE.MathUtils.lerp(1.16,-1.16,(v-.19)/.62);y=roofHeight(x,z);}
-      y+=.003*Math.sin(x*24+z*8);z+=.003*Math.sin(x*17);
-      positions.push(x,y,z);uvs.push(u,v);
+    const roof = roofSurface(pulled), skirt = skirtSurface(pulled), rows = roofZ(pulled);
+    const [front,right,back,left] = tarpPath.sides;
+    const from = pulled ? right.start+right.z-foldZ : 0, to = pulled ? left.start+foldZ-left.z : tarpPath.length;
+    // Seams and strap folds continue from the roof onto the front and rear skirts.
+    const onSkirt = xs => xs.flatMap(x => [front.start+x-front.x,back.start+back.x-x]);
+    const corners = tarpPath.sides.flatMap(side => spaced(side.start+side.length,side.start+side.length+tarpPath.arc,mobile ? 4 : 6));
+    const stations = gridLines(from,to,clothStep*.9,corners,onSkirt(around(panelSeams,-.022,.022)),
+      onSkirt(around([-.54,.92],-.085,.085)),pulled ? [from+.045,to-.045] : []);
+    drape(parent,tarpCanvas,roofX,rows,roof,{ tone:roofTone, skip:insideTear });
+    drape(parent,tarpCanvas,stations,[...skirtRows,2],skirt,{
+      tone:skirtTone, uv:(s,b) => [s/tarpTile,skirtLength(b)/tarpTile]
+    });
+    // Folded hem with two stitch rows, felled panel seams and eyelets through the hem.
+    drape(parent,tarpSeam,stations,[hemRow,1.97,2.002],skirt,{
+      lift:.0035, tone:skirtTone, uv:(s,b) => [s/.24,(b-hemRow)/(2.002-hemRow)]
+    });
+    for (const x of panelSeams) {
+      drape(parent,tarpSeam,[x-.022,x+.022],rows,roof,{
+        lift:.003, tone:roofTone, uv:(a,b) => [b/.24,(a-x)/.044+.5]
+      });
+      for (const s of onSkirt([x])) if (s > from && s < to) drape(parent,tarpSeam,[s-.022,s+.022],skirtRows,skirt,{
+        lift:.003, tone:skirtTone, uv:(a,b) => [skirtLength(b)/.24,(a-s)/.044+.5]
+      });
     }
-    for(let j=0;j<nv;j++)for(let i=0;i<nx;i++){
-      const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;
-      const cx=(positions[a*3]+positions[d*3])/2,cz=(positions[a*3+2]+positions[d*3+2])/2;
-      if(cx>.56&&cx<.92&&cz>-.79&&cz<-.45)continue;
-      indices.push(a,c,b,b,c,d);
+    if (pulled) {
+      drape(parent,tarpCanvas,roofX,spaced(0,1,mobile ? 5 : 8),rollSurface,{
+        tone:x => roofTone(x,foldZ), uv:(x,b) => [x/tarpTile,(foldZ+b*.07)/tarpTile]
+      });
+      for (const s of [from,to-.045]) drape(parent,tarpSeam,[s,s+.045],skirtRows,skirt,{
+        lift:.004, tone:skirtTone, uv:(a,b) => [skirtLength(b)/.24,(a-s)/.045]
+      });
     }
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();const surface=mesh(geometry,tarp,[0,0,0],parent);surface.userData.roofSurface=true;
-    for(const side of [-1,1]){
-      const geo=new THREE.PlaneGeometry(pulled?.79:2.39,.60,20,10),a=geo.attributes.position;
-      for(let i=0;i<a.count;i++){const z=a.getX(i)+(pulled?-.80:0),v=a.getY(i);a.setXYZ(i,side*(1.545+.004*Math.cos(z*29)),2.48+v,z);}
-      geo.computeVertexNormals();mesh(geo,tarp,[0,0,0],parent);
+    const eyelet = new THREE.TorusGeometry(.0155,.0052,mobile ? 5 : 7,mobile ? 12 : 18);
+    const opening = new THREE.CircleGeometry(.0125,mobile ? 10 : 16);
+    const count = Math.round((to-from)/.39), point = new THREE.Vector3(), direction = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+      const s = mix(from,to,(i+.5)/count), b = (hemRow+2.002)/2;
+      skirt(s,b,point); clothNormal(skirt,s,b,direction);
+      for (const [geometry,material,lift] of [[eyelet,eyeletMetal,.0055],[opening,eyeletHole,.0062]]) {
+        mesh(geometry,material,point.clone().addScaledVector(direction,lift).toArray(),parent)
+          .quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),direction);
+      }
     }
   }
   clothSurface(false,tarpClosed);clothSurface(true,tarpPulled);
-  variant('A08','tarp',(g,d)=>{
-    if(!d){const geo=new THREE.PlaneGeometry(.39,.36,8,8),a=geo.attributes.position;for(let i=0;i<a.count;i++){const x=.74+a.getX(i),z=-.62+a.getY(i);a.setXYZ(i,x,roofHeight(x,z)+.002,z);}geo.computeVertexNormals();mesh(geo,tarp,[0,0,0],g);}
-    else{
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([
-        .56,roofHeight(.56,-.79),-.79, .92,roofHeight(.92,-.79),-.79,
-        .74,2.76,-.62, .62,2.70,-.49
-      ],3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();mesh(geo,tarp,[0,0,0],g);
-      path([[.56,roofHeight(.56,-.79),-.79],[.74,2.76,-.62],[.62,2.70,-.49]],.003,tarp,g);
+  // Abrasion around the existing tear only. It fades out before the surrounding cloth.
+  const wearArea = { x:.50, z:-.85, width:.485, depth:.44 };
+  const tearWear = canvasTexture('tear-wear',c => {
+    const random = seededRandom(4409);
+    c.clearRect(0,0,512,512);
+    const px = x => (x-wearArea.x)/wearArea.width*512, py = z => 512-(z-wearArea.z)/wearArea.depth*512;
+    for (let i = 0; i < 1500; i++) {
+      const side = i%4, run = random(), away = random()**2*.052;
+      const x = side < 2 ? mix(tear.x0,tear.x1,run) : side === 2 ? tear.x0-away : tear.x1+away;
+      const z = side > 1 ? mix(tear.z0,tear.z1,run) : side === 0 ? tear.z0-away : tear.z1+away;
+      c.strokeStyle = `rgba(178,182,156,${(.42*(1-away/.052)).toFixed(3)})`; c.lineWidth = .8+random()*1.8;
+      const length = 5+random()*15, across = random() > .5;
+      c.beginPath(); c.moveTo(px(x),py(z)); c.lineTo(px(x)+(across ? length : 1),py(z)+(across ? 1 : length)); c.stroke();
     }
   });
+  variant('A08','tarp',(g,d)=>{
+    const within = (values,low,high) => values.filter(value => value > low-1e-6 && value < high+1e-6);
+    const rows = roofZ(false), roof = roofSurface(false);
+    if (!d) {
+      drape(g,tarpCanvas,within(roofX,tear.x0,tear.x1),within(rows,tear.z0,tear.z1),roof,{ tone:roofTone });
+      return;
+    }
+    const worn = new THREE.MeshStandardMaterial({ map:tearWear, transparent:true, roughness:1, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1 });
+    drape(g,worn,within(roofX,wearArea.x,wearArea.x+wearArea.width),within(rows,wearArea.z,wearArea.z+wearArea.depth),roof,{
+      lift:.0025, skip:insideTear, uv:(x,z) => [(x-wearArea.x)/wearArea.width,(z-wearArea.z)/wearArea.depth]
+    }).castShadow = false;
+    // The torn tongue stays attached along the rear edge and rests on the lid.
+    drape(g,tarpCanvas,spaced(0,1,12),spaced(0,1,16),(a,b,out) => {
+      const across = 2*a-1, half = mix(.18,.03,smooth(b,0,.95))+.009*Math.sin(b*37+(across > 0 ? 1.3 : 0));
+      const x = mix(.74,.63,b)+across*half, z = mix(tear.z0,-.50,b);
+      const y = mix(roofHeight(x,tear.z0),lidHeight(x,z)+.012,smooth(b,0,.7));
+      out.set(x,y+.034*b**4+.014*across*across*b,z);
+    },{ tone:(a,b) => { const k = .90+.16*Math.abs(2*a-1)*b; return [k*1.03,k,k*.94]; }, uv:(a,b) => [(.56+a*.36)/tarpTile,(tear.z0+b*.34)/tarpTile] });
+    // Loose yarns along the cut edges follow the lid when it sags.
+    const random = seededRandom(9173), yarns = Array.from({ length:mobile ? 44 : 72 },(_,i) => {
+      const side = i%4, run = .04+random()*.92, length = .012+random()*.030, drift = (random()-.5)*.02;
+      const x = side < 2 ? mix(tear.x0,tear.x1,run) : side === 2 ? tear.x0 : tear.x1;
+      const z = side > 1 ? mix(tear.z0,tear.z1,run) : side === 0 ? tear.z0 : tear.z1;
+      const inward = side === 0 || side === 2 ? 1 : -1;
+      return side < 2
+        ? { x, z, wx:.0013, wz:0, tx:x+drift, tz:z+inward*length, drop:length*(.2+random()*.5) }
+        : { x, z, wx:0, wz:.0013, tx:x+inward*length, tz:z+drift, drop:length*(.2+random()*.5) };
+    });
+    const position = new THREE.BufferAttribute(new Float32Array(yarns.length*9),3);
+    const fringe = new THREE.BufferGeometry();
+    fringe.setAttribute('position',position);
+    function redrape() {
+      yarns.forEach((yarn,i) => {
+        const y = roofHeight(yarn.x,yarn.z)+.001;
+        position.setXYZ(i*3,yarn.x-yarn.wx,y,yarn.z-yarn.wz);
+        position.setXYZ(i*3+1,yarn.x+yarn.wx,y,yarn.z+yarn.wz);
+        position.setXYZ(i*3+2,yarn.tx,y-yarn.drop,yarn.tz);
+      });
+      position.needsUpdate = true;
+      fringe.computeVertexNormals(); fringe.computeBoundingBox(); fringe.computeBoundingSphere();
+    }
+    redrape();
+    mesh(fringe,new THREE.MeshStandardMaterial({ color:'#a3ab95', roughness:1, side:THREE.DoubleSide }),[0,0,0],g).userData.redrape = redrape;
+  });
   function setTarpPose(closed){tarpClosed.visible=closed;tarpPulled.visible=!closed;}
-  // Monitoring labels remain attached to a small inspection panel when exterior panels are removed.
-  box([.43,1.56,1.084],[1.1,.40,.045],wood,layers.monitors);
-  variant('B01','monitors',(g,d)=>{decal(labelTexture('shock'),[.45,1.56,1.114],[.31,.31],g);detail(box([.45,1.56,1.122],[.15,.028,.008],d?red:painted,g));});
-  variant('B02','monitors',(g,d)=>{decal(labelTexture('tilt'),[.82,1.56,1.114],[.30,.31],g);for(const x of [.78,.85])detail(ball([x,1.56,1.126],.018,d?red:painted,g));});
-  variant('B03','monitors',(g,d)=>{if(!d)decal(labelTexture('backup'),[.07,1.56,1.115],[.29,.30],g);else{const residue=new THREE.MeshStandardMaterial({color:'#b4a477',roughness:.97,transparent:true,opacity:.72});detail(box([.07,1.56,1.118],[.25,.27,.008],residue,g));for(let i=0;i<8;i++)box([-.04+rand()*.23,1.44+rand()*.25,1.124],[.015,.02,.003],wood,g);}});
+  // The data logger stays on the skid as the interior monitoring device.
   variant('B05','monitors',(g,d)=>{box([1.12,.65,.75],[.28,.18,.12],graphite,g);detail(decal(labelTexture(d?'loggerBad':'loggerGood','#111f28',d?'#ff7164':'#94cbb0'),[1.12,.65,.813],[.23,.13],g));for(const x of [1.04,1.20])cyl([x,.65,.82],.008,.006,steel,g,'z');});
   const powderCoat = pbrMaterial(createPowderCoatPBRSet({ mobile }), .22, .72, .72, !mobile);
   const equipment = layers.equipment;
@@ -550,9 +908,142 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
       flap.rotation.x=.6;
     }
   });
-  bagSides(layers.outerPE,pe,1.125,.91,.49,2.31,true);
-  variant('D01','outerPE',(g,d)=>{if(!d)box([-1.125,1.40,0],[.012,1.82,1.74],pe,g);else{holedWall(g,[-1.125,1.12,.34],1.02,1.26,.012,pe,'x',.29,.18);box([-1.125,1.12,-.61],[.012,1.26,.49],pe,g);box([-1.125,2.03,0],[.012,.55,1.74],pe,g);const f=box([-1.18,1.12,.46],[.13,.18,.022],pe,g);f.rotation.y=.55;}});
-  for(let i=0;i<9;i++)box([0,.57+i*.19,.919],[2.24,.007,.004],pe,layers.outerPE);
+  // One film wraps the block as a continuous helix. Texture U follows the wrapped perimeter, so
+  // band overlaps and tension creases run around the corners without a break.
+  const filmMaps = createStretchFilmSet({ mobile });
+  for (const map of Object.values(filmMaps)) map.anisotropy = Math.min(mobile ? 2 : 8,renderer.capabilities.getMaxAnisotropy());
+  const stretchFilm = new ClearPlasticMaterial({
+    ...filmMaps, color:'#e3eff3', transparent:true, depthWrite:false, side:THREE.DoubleSide,
+    roughness:.21, metalness:0, ior:1.5, specularIntensity:1, envMapIntensity:1.2,
+    normalScale:new THREE.Vector2(1.15,1.15), clearcoat:.6, clearcoatRoughness:.07,
+    clearcoatNormalMap:filmMaps.normalMap, clearcoatNormalScale:new THREE.Vector2(.45,.45)
+  });
+  stretchFilm.forceSinglePass = true;
+  const whitenedFilm = new ClearPlasticMaterial({
+    color:'#f1f7f8', transparent:true, opacity:.40, depthWrite:false, side:THREE.DoubleSide,
+    roughness:.30, clearcoat:.5, clearcoatRoughness:.14, envMapIntensity:1.1
+  });
+  whitenedFilm.forceSinglePass = true;
+  const filmPath = roundedRectPath(1.125,.91,.05), filmTile = filmPath.length/2;
+  const filmBase = .49, filmTop = 2.31, filmEdge = .03, filmSide = filmPath.sides[3];
+  const filmV = y => (y-filmBase)/(filmTop-filmBase);
+  function filmGeometry(positions,normals,uvs,index) {
+    const geometry = new THREE.BufferGeometry();
+    for (const [name,data,size] of [['position',positions,3],['normal',normals,3],['uv',uvs,2]]) {
+      geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+    }
+    geometry.setIndex(index);
+    return geometry;
+  }
+  // Clear film would otherwise throw a solid shadow over the layers behind it.
+  function addFilm(geometry,material,parent) {
+    const sheet = mesh(geometry,material,[0,0,0],parent);
+    sheet.castShadow = false;
+    return sheet;
+  }
+  function filmBand(stations,rows) {
+    const positions = [], normals = [], uvs = [], index = [];
+    rows.forEach(([y,turn],j) => stations.forEach((s,i) => {
+      const p = filmPath.at(s), inset = filmEdge*(1-Math.cos(turn)), k = positions.length/3;
+      positions.push(p.x-p.nx*inset,y,p.z-p.nz*inset);
+      normals.push(p.nx*Math.cos(turn),Math.sin(turn),p.nz*Math.cos(turn));
+      uvs.push(s/filmTile,filmV(y));
+      if (i < stations.length-1 && j < rows.length-1) {
+        index.push(k,k+1,k+stations.length,k+1,k+stations.length+1,k+stations.length);
+      }
+    }));
+    return filmGeometry(positions,normals,uvs,index);
+  }
+  const filmStations = filmPath.stations(4,mobile ? 3 : 5), leftEnd = filmSide.start+filmSide.length;
+  const wallRows = [[filmBase,0],[filmTop-filmEdge,0]];
+  const edgeRows = [0,.25,.5,.75,1].map(part => {
+    const turn = part*Math.PI/2;
+    return [filmTop-filmEdge+filmEdge*Math.sin(turn),turn];
+  });
+  addFilm(filmBand(filmStations.filter(s => s < filmSide.start+1e-6),wallRows),stretchFilm,layers.outerPE);
+  addFilm(filmBand(filmStations.filter(s => s > leftEnd-1e-6),wallRows),stretchFilm,layers.outerPE);
+  addFilm(filmBand(filmStations,edgeRows),stretchFilm,layers.outerPE);
+  const filmRoof = new THREE.PlaneGeometry(2*(1.125-filmEdge),2*(.91-filmEdge),20,18).rotateX(-Math.PI/2);
+  for (let i = 0, a = filmRoof.attributes.position; i < a.count; i++) {
+    const x = a.getX(i), z = a.getZ(i), hold = Math.min(1,(1.095-Math.abs(x))*8,(.88-Math.abs(z))*10);
+    // The film rides over the heat seal and stays slightly slack elsewhere.
+    a.setY(i,filmTop+hold*(.004*Math.sin(x*9+z*5)+.012*Math.exp(-(((z-.80)/.05)**2))));
+    filmRoof.attributes.uv.setXY(i,.27+x/filmTile,.5+z/(filmTop-filmBase));
+  }
+  filmRoof.computeVertexNormals();
+  addFilm(filmRoof,stretchFilm,layers.outerPE);
+  variant('D01','outerPE',(g,d) => {
+    const x = -1.125, half = filmSide.length/2, top = filmTop-filmEdge;
+    const wall = new THREE.Shape().moveTo(-half,filmBase).lineTo(half,filmBase).lineTo(half,top).lineTo(-half,top).closePath();
+    const outline = [], random = seededRandom(2203);
+    if (d) {
+      // Ragged rim on the original .29 by .18 opening. Splits run with the wrapping direction.
+      const cx = .34, cy = 1.12, hw = .145, hh = .09;
+      const edge = (x0,y0,x1,y1,nx,ny,count) => {
+        for (let i = 0; i < count; i++) {
+          const split = ny === 0 && i%3 === 1 ? .012+random()*.018 : 0;
+          const out = i === 0 ? .002 : (random()-.5)*.018+split;
+          outline.push({ z:mix(x0,x1,i/count)+nx*out, y:mix(y0,y1,i/count)+ny*out, nx, ny });
+        }
+      };
+      edge(cx-hw,cy-hh,cx+hw,cy-hh,0,-1,14); edge(cx+hw,cy-hh,cx+hw,cy+hh,1,0,10);
+      edge(cx+hw,cy+hh,cx-hw,cy+hh,0,1,14); edge(cx-hw,cy+hh,cx-hw,cy-hh,-1,0,10);
+      const hole = new THREE.Path();
+      outline.forEach((p,i) => i ? hole.lineTo(p.z,p.y) : hole.moveTo(p.z,p.y));
+      hole.closePath();
+      wall.holes.push(hole);
+    }
+    const sheet = new THREE.ShapeGeometry(wall);
+    for (let i = 0, a = sheet.attributes.position; i < a.count; i++) {
+      const z = a.getX(i), y = a.getY(i);
+      a.setXYZ(i,x,y,z);
+      sheet.attributes.normal.setXYZ(i,-1,0,0);
+      sheet.attributes.uv.setXY(i,(filmSide.start+z+half)/filmTile,filmV(y));
+    }
+    addFilm(sheet,stretchFilm,g).userData.damageEnvelope = d;
+    if (!d) return;
+    // Film turns white where it was overstretched along the rim.
+    const rim = { p:[], n:[], uv:[], index:[] };
+    outline.forEach((p,i) => {
+      const width = .007+random()*.016, k = i*2, next = (i+1)%outline.length*2;
+      rim.p.push(x-.0012,p.y,p.z,x-.0012,p.y+p.ny*width,p.z+p.nx*width);
+      rim.n.push(-1,0,0,-1,0,0); rim.uv.push(0,0,1,1);
+      rim.index.push(k,k+1,next,k+1,next+1,next);
+    });
+    addFilm(filmGeometry(rim.p,rim.n,rim.uv,rim.index),whitenedFilm,g);
+    // Short tatters bend inward, following the path of the tine.
+    const tatters = [];
+    for (let i = 1; i < outline.length; i += 4) {
+      const a = outline[i], b = outline[(i+1)%outline.length], reach = .026+random()*.040, sway = (random()-.5)*.022;
+      const midZ = (a.z+b.z)/2-a.nx*reach*.55+sway*.4, midY = (a.y+b.y)/2-a.ny*reach*.55, inward = reach*.3;
+      const tip = [x+reach*.85,midY-a.ny*reach*.3-.006,midZ-a.nx*reach*.3+sway];
+      const m0 = [x+inward,midY-.004,midZ-.005], m1 = [x+inward,midY+.004,midZ+.005];
+      tatters.push(x,a.y,a.z,x,b.y,b.z,...m0, x,b.y,b.z,...m1,...m0, ...m0,...m1,...tip);
+    }
+    const strips = new THREE.BufferGeometry();
+    strips.setAttribute('position',new THREE.Float32BufferAttribute(tatters,3));
+    strips.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(tatters.length/3*2),2));
+    strips.computeVertexNormals();
+    addFilm(strips,whitenedFilm,g);
+    // The existing flap peels outward from the front edge of the opening and curls at its free end.
+    const columns = 12, rows = 10, flap = { p:[], uv:[], index:[] };
+    let flapX = x-.002, flapZ = .485;
+    for (let i = 0; i <= columns; i++) {
+      const run = i/columns, angle = .75+run*run*2.1, height = .088*(1-.28*run);
+      if (i) { flapX -= Math.sin(angle)*.13/columns; flapZ -= Math.cos(angle)*.13/columns; }
+      for (let j = 0; j <= rows; j++) {
+        const v = j/rows*2-1, ragged = i === columns ? (random()-.5)*.018 : 0;
+        const y = 1.12+v*height+(Math.abs(v) === 1 ? (random()-.5)*.010 : 0);
+        flap.p.push(flapX-.006*Math.sin(v*4+run*5)*run,y,flapZ+ragged);
+        flap.uv.push((filmSide.start+flapZ+half)/filmTile,filmV(y));
+        const k = i*(rows+1)+j;
+        if (i < columns && j < rows) flap.index.push(k,k+1,k+rows+1,k+1,k+rows+2,k+rows+1);
+      }
+    }
+    const curl = filmGeometry(flap.p,new Array(flap.p.length).fill(0),flap.uv,flap.index);
+    curl.computeVertexNormals();
+    addFilm(curl,whitenedFilm,g);
+  });
   const water=new THREE.MeshStandardMaterial({color:'#dcecf6',transparent:true,opacity:.62,metalness:.08,roughness:.09,envMapIntensity:1.15,depthWrite:false});
   variant('D08','foil',(g,d)=>{if(d){ball([.64,1.63,.87],.019,water,g);for(let i=0;i<24;i++)ball([.41+rand()*.48,1.30+rand()*.55,.864],.006+rand()*.012,water,g);}});
   // Desiccant packs hang inside the barrier, never as nested containers.
@@ -584,17 +1075,17 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const selectBox=new THREE.Box3Helper(new THREE.Box3(),0xff8a1f);selectBox.visible=false;selectBox.material.depthTest=false;selectBox.material.transparent=true;selectBox.material.opacity=.34;selectBox.material.linewidth=1;selectBox.renderOrder=20;scene.add(selectBox);
   const cratePanels = {};
   const pivots={left:[-1.43,0,0],right:[1.43,0,0],front:[0,0,1.08],back:[0,0,-1.08],top:[0,2.71,0]};
-  const namedSides={cratePuncture:'left',crateCrack:'front',crateLid:'top',crateWater:'right',crateMould:'right',crateNails:'front'};
+  const namedSides={cratePuncture:'left',crateCrack:'front',crateLid:'top',crateWater:'right',crateMould:'right',crateNails:'front',impactIndicator:'front',tiltIndicator:'front',indicatorResidue:'front'};
   const exteriorChildren=[...layers.crate.children];
   for(const [name,pivot] of Object.entries(pivots)){const g=new THREE.Group();g.name=`cratePanel_${name}`;g.position.fromArray(pivot);g.userData.home=g.position.clone();layers.crate.add(g);cratePanels[name]=g;}
   for(const o of exteriorChildren){let side=namedSides[o.name];if(!side){if(Math.abs(o.position.x)>1.4)side=o.position.x<0?'left':'right';else side=o.position.z<0?'back':'front';}o.position.sub(cratePanels[side].position);cratePanels[side].add(o);}
   function mergeStatic(group){
     const buckets=new Map();
-    for(const o of [...group.children]){if(o.isGroup){mergeStatic(o);continue;}if(!o.isMesh||o.isInstancedMesh||Array.isArray(o.material))continue;const key=o.material.uuid+(o.userData.damageEnvelope?'Envelope':'')+(o.userData.roofSurface?'Roof':'')+(o.userData.focusDetail?'Detail':'');const b=buckets.get(key)||[];b.push(o);buckets.set(key,b);}
+    for(const o of [...group.children]){if(o.isGroup){mergeStatic(o);continue;}if(!o.isMesh||o.isInstancedMesh||o.userData.redrape||Array.isArray(o.material))continue;const key=o.material.uuid+(o.userData.damageEnvelope?'Envelope':'')+(o.userData.focusDetail?'Detail':'');const b=buckets.get(key)||[];b.push(o);buckets.set(key,b);}
     for(const objects of buckets.values()){if(objects.length<2)continue;const arrays={position:[],normal:[],uv:[]};
       for(const o of objects){o.updateMatrix();let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);for(const attr of ['position','normal','uv']){const a=geo.getAttribute(attr);if(a)arrays[attr].push(a.array);}geo.dispose();}
       const geometry=new THREE.BufferGeometry();for(const [attr,chunks] of Object.entries(arrays)){if(!chunks.length)continue;const data=new Float32Array(chunks.reduce((n,a)=>n+a.length,0));let offset=0;for(const a of chunks){data.set(a,offset);offset+=a.length;}geometry.setAttribute(attr,new THREE.BufferAttribute(data,attr==='uv'?2:3));}
-      geometry.computeBoundingSphere();const combined=new THREE.Mesh(geometry,objects[0].material);combined.userData={...objects[0].userData};combined.castShadow=!mobile;combined.receiveShadow=!mobile;objects.forEach(o=>group.remove(o));group.add(combined);
+      geometry.computeBoundingSphere();const combined=new THREE.Mesh(geometry,objects[0].material);combined.userData={...objects[0].userData};combined.castShadow=objects.some(o=>o.castShadow);combined.receiveShadow=!mobile;objects.forEach(o=>group.remove(o));group.add(combined);
     }
   }
   Object.values(layers).forEach(mergeStatic);
@@ -614,7 +1105,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   }
   function setStageFocus(names){focusLayers=names;refreshMaterials();}
   function select(id){selected=id;refreshMaterials();if(id&&variants[id]){const v=variants[id];selectBox.box.setFromObject(v.state?v.damaged:v.normal);selectBox.visible=!selectBox.box.isEmpty();}else selectBox.visible=false;}
-  function setDamage(id,state){const v=variants[id];if(!v)return;v.state=state;v.normal.visible=!state;v.damaged.visible=state;if(id==='A04'){for(const cloth of [tarpClosed,tarpPulled])cloth.traverse(o=>{if(!o.userData.roofSurface)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);if(Math.abs(z)<1.17)a.setY(i,roofHeight(x,z)+.003*Math.sin(x*24+z*8));}a.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();});}if(id==='C05')layers.equipment.position.x=state?.035:0;if(selected===id)select(id);}
+  function setDamage(id,state){const v=variants[id];if(!v)return;v.state=state;v.normal.visible=!state;v.damaged.visible=state;if(id==='A04')layers.tarp.traverse(o=>o.userData.redrape?.());if(id==='C05')layers.equipment.position.x=state?.035:0;if(selected===id)select(id);}
   function setXray(value){xray=value;refreshMaterials();}
   function setHumidity(value){hicMaterials.forEach((m,i)=>m.material.color.set('#6589c8').lerp(new THREE.Color('#d897af'),clamp((value-(i+1)*10+7)/14,0,1)));}
   function setScenario(step){scenarioGroup.visible=step>=0;tine.position.x=step===0?-2.55:-1.52;}

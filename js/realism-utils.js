@@ -3,16 +3,17 @@ import * as THREE from 'three';
 const textureCache = new Map();
 const geometryCache = new Map();
 
-function seededRandom(seed) {
+export function seededRandom(seed) {
   return () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
 }
 
-function makeCanvas(size) {
+function makeCanvas(width, height = width) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   return canvas;
 }
 
@@ -22,7 +23,7 @@ function texture(canvas, colorSpace = THREE.NoColorSpace) {
   return result;
 }
 
-function makePBR(key, { mobile = false, hero = true, seed, includeNormal = true }, base, fallback, sample, strength) {
+function makePBR(key, { mobile = false, hero = true, seed, includeNormal = true, tile = false }, base, fallback, sample, strength) {
   const size = mobile ? (hero ? 512 : 256) : (hero ? 1024 : 512);
   const cacheKey = [key, size, seed, includeNormal].join(':');
   if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
@@ -58,11 +59,13 @@ function makePBR(key, { mobile = false, hero = true, seed, includeNormal = true 
         color[rgba + 3] = roughness[rgba + 3] = 255;
       }
     }
+    // Repeating surfaces read their neighbours across the seam, so tiles join without a line.
+    const near = i => tile ? (i + size) % size : THREE.MathUtils.clamp(i, 0, size - 1);
     if (height) for (let y = 0; y < size; y++) {
-      const up = Math.max(0, y - 1) * size, down = Math.min(size - 1, y + 1) * size;
+      const up = near(y - 1) * size, down = near(y + 1) * size;
       const row = y * size;
       for (let x = 0; x < size; x++) {
-        const dx = (height[row + Math.max(0, x - 1)] - height[row + Math.min(size - 1, x + 1)]) * strength;
+        const dx = (height[row + near(x - 1)] - height[row + near(x + 1)]) * strength;
         // Canvas rows grow in the opposite direction to the texture's V coordinate.
         const dy = (height[down + x] - height[up + x]) * strength;
         const z = 127.5 / Math.hypot(dx, dy, 1);
@@ -80,8 +83,213 @@ function makePBR(key, { mobile = false, hero = true, seed, includeNormal = true 
     texture(canvas, i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace));
   const result = { map, roughnessMap };
   if (normalMap) result.normalMap = normalMap;
+  if (tile) for (const item of Object.values(result)) item.wrapS = item.wrapT = THREE.RepeatWrapping;
   textureCache.set(cacheKey, result);
   return result;
+}
+
+// Duck canvas: a plain weave with uneven yarns and a heavier reinforcing yarn every eighth thread.
+export function createTarpCanvasPBRSet({ seed = 5387, ...tier } = {}) {
+  return makePBR('tarp-canvas', { ...tier, seed, tile: true }, [74, 95, 80], 228, (random, size) => {
+    const threads = 64;
+    const yarns = [0, 1].map(() => Float32Array.from({ length: threads }, () => random() - .5));
+    const drift = Array.from({ length: threads }, () => random() * Math.PI * 2);
+    return (x, y, pixel) => {
+      const a = x / size * threads, b = y / size * threads;
+      const i = Math.floor(a), j = Math.floor(b);
+      const fa = a - i - .5, fb = b - j - .5;
+      const warpOver = (i + j) % 2 === 0;
+      const yarn = warpOver ? i : j;
+      const across = warpOver ? fa : fb, along = warpOver ? fb : fa;
+      const heavy = yarn % 8 === 0 ? 1 : 0;
+      const round = Math.sqrt(Math.max(0, 1 - (across * (1.95 - heavy * .12)) ** 2));
+      const crown = .55 + .45 * Math.cos(along * Math.PI);
+      const slub = yarns[warpOver ? 0 : 1][yarn]
+        + .35 * Math.sin((warpOver ? y : x) / size * Math.PI * 6 + drift[yarn]);
+      const noise = random() - .5;
+      pixel.height = round * crown * (1 + heavy * .28) + slub * .10 + noise * .07;
+      pixel.tone = (round * crown - .55) * 30 + slub * 9 + heavy * 5 + noise * 9;
+      pixel.roughness = THREE.MathUtils.clamp(.95 - round * crown * .11 + slub * .03 + noise * .03, .78, .98);
+    };
+  }, tier.mobile ? .62 : 1.15);
+}
+
+// Hem tape with two rows of lockstitch. U runs along the seam, V across it.
+export function createTarpSeamPBRSet({ seed = 1973, ...tier } = {}) {
+  return makePBR('tarp-seam', { ...tier, seed, hero: false, tile: true }, [70, 90, 76], 224, (random, size) => {
+    const along = 32, across = 6, stitches = 12;
+    const yarns = Float32Array.from({ length: along + across }, () => random() - .5);
+    return (x, y, pixel) => {
+      const u = x / size, v = y / size, noise = random() - .5;
+      const a = u * along, b = v * across, i = Math.floor(a), j = Math.floor(b);
+      const over = (i + j) % 2 === 0;
+      const crossing = over ? a - i - .5 : b - j - .5;
+      const round = Math.sqrt(Math.max(0, 1 - (crossing * 1.95) ** 2));
+      const yarn = yarns[over ? i : along + j];
+      const edge = Math.max(0, 1 - Math.min(v, 1 - v) / .07);
+      const row = Math.min(Math.abs(v - .24), Math.abs(v - .76));
+      const phase = Math.abs(u * stitches % 1 - .5);
+      const stitch = Math.max(0, 1 - (row / .036) ** 2) * THREE.MathUtils.smoothstep(.36 - phase, 0, .05);
+      const pucker = Math.max(0, 1 - row / .12) * (1 - stitch) * (.55 + phase);
+      pixel.height = round * .55 + yarn * .1 + noise * .06 - edge * 1.6 - pucker * 1.5 + Math.sqrt(stitch) * 1.7;
+      pixel.tone = (round - .6) * 22 + yarn * 8 + noise * 8 - edge * 20 - pucker * 26 + stitch * 92;
+      pixel.roughness = THREE.MathUtils.clamp(.93 - round * .07 - stitch * .22 + noise * .03, .62, .98);
+    };
+  }, tier.mobile ? .5 : .85);
+}
+
+// One tile covers half the wrapped perimeter. The film climbs one band pitch per tile, so the
+// helical overlap closes on itself after a full turn. Relief is measured in 2048 px texels.
+export const STRETCH_FILM_CORNERS = [.544, .99];
+export function createStretchFilmSet({ mobile = false, seed = 7340 } = {}) {
+  const width = mobile ? 1024 : 2048, height = width / 2, texel = 2048 / width;
+  const cacheKey = ['stretch-film', width, seed].join(':');
+  if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+  const canvases = [makeCanvas(width, height), makeCanvas(width, height)];
+  const contexts = canvases.map(canvas => canvas.getContext('2d'));
+  const images = contexts.map(ctx => ctx?.createImageData?.(width, height));
+  if (images.some(img => !img || !img.data)) {
+    ['rgb(48,48,48)', 'rgb(128,128,255)'].forEach((color, i) => {
+      if (!contexts[i]) return;
+      contexts[i].fillStyle = color;
+      contexts[i].fillRect(0, 0, width, height);
+    });
+  } else {
+    const random = seededRandom(seed), bands = 8, lineCount = 40, turn = Math.PI * 2;
+    const relief = new Float32Array(width * height), haze = new Float32Array(width * height);
+    const lines = Float32Array.from({ length: lineCount }, () => random() - .5);
+    const smooth = THREE.MathUtils.smoothstep;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const u = x / width, v = 1 - (y + .5) / height, i = y * width + x;
+      const climb = v * bands - u, phase = climb - Math.floor(climb), edge = phase * 128;
+      const cell = phase * lineCount, c = Math.floor(cell);
+      const line = THREE.MathUtils.lerp(lines[c], lines[(c + 1) % lineCount], cell - c);
+      const overlap = smooth(phase, 0, .02) * (1 - smooth(phase, .36, .40));
+      const rope = Math.exp(-(((edge - 3) / 2.2) ** 2));
+      const hem = 1 - smooth(Math.min(v, 1 - v), 0, .035);
+      relief[i] = 5.2 * Math.sin(turn * (3 * u + 1.7 * v) + 1.3) + 3.1 * Math.sin(turn * (7 * u - 2.4 * v) + .4)
+        + 1.5 * Math.sin(turn * (13 * u + 5.1 * v) + 2.2)
+        + line * .62 + overlap * 1.1 + rope * 2.0 + hem * Math.sin(turn * (46 * u + 2 * v)) * 1.8;
+      haze[i] = .13 + overlap * .055 + rope * .27 + line * .022 + hem * .13;
+    }
+    // Tension creases rise to a ridge with a shallow trough on either side.
+    function crease(u, v, angle, length, halfWidth, bend, amount) {
+      const cos = Math.cos(angle), sin = Math.sin(angle), cx = u * 2048, cy = (1 - v) * 1024;
+      const reachX = Math.abs(cos) * length + 3 * halfWidth + Math.abs(bend);
+      const reachY = Math.abs(sin) * length + 3 * halfWidth + Math.abs(bend);
+      const y0 = Math.max(0, Math.floor((cy - reachY) / texel)), y1 = Math.min(height - 1, Math.ceil((cy + reachY) / texel));
+      const x0 = Math.floor((cx - reachX) / texel), x1 = Math.ceil((cx + reachX) / texel);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const dx = x * texel - cx, dy = y * texel - cy;
+        const along = (dx * cos + dy * sin) / length;
+        if (Math.abs(along) >= 1) continue;
+        const taper = (1 - along * along) ** 2;
+        const across = Math.abs(-dx * sin + dy * cos - bend * along * along) / halfWidth;
+        if (across > 3) continue;
+        const ridge = Math.exp(-across * across * 1.5), trough = Math.exp(-((across - 1.7) ** 2) * 1.6);
+        const i = y * width + (x % width + width) % width;
+        relief[i] += (ridge - trough * .32) * taper * amount;
+        haze[i] += ridge * taper * amount * .034;
+      }
+    }
+    const either = () => random() < .5 ? -1 : 1;
+    for (const corner of STRETCH_FILM_CORNERS) for (const side of [-1, 1]) for (let i = 0; i < 11; i++) {
+      const length = 130 + random() * 260, angle = either() * (.10 + random() * .58);
+      crease(corner + side * length * Math.cos(angle) * .9 / 2048, .05 + (i + random()) / 11 * .9,
+        angle, length, 4 + random() * 6, (random() - .5) * 50, 2.4 + random() * 2.8);
+    }
+    for (let i = 0; i < 58; i++) {
+      crease(random(), random(), either() * (.06 + random() * .75), 45 + random() * 170,
+        2.6 + random() * 4.4, (random() - .5) * 36, 1.2 + random() * 2.1);
+    }
+    const [alpha, normal] = images.map(img => img.data);
+    for (let y = 0; y < height; y++) {
+      const row = y * width, up = Math.max(0, y - 1) * width, down = Math.min(height - 1, y + 1) * width;
+      for (let x = 0; x < width; x++) {
+        const dx = (relief[row + (x + width - 1) % width] - relief[row + (x + 1) % width]) * .5 / texel;
+        const dy = (relief[down + x] - relief[up + x]) * .5 / texel;
+        const z = 127.5 / Math.hypot(dx, dy, 1), rgba = (row + x) * 4;
+        normal[rgba] = 127.5 + dx * z;
+        normal[rgba + 1] = 127.5 + dy * z;
+        normal[rgba + 2] = 127.5 + z;
+        alpha[rgba] = alpha[rgba + 1] = alpha[rgba + 2] = Math.min(.62, haze[row + x]) * 255;
+        normal[rgba + 3] = alpha[rgba + 3] = 255;
+      }
+    }
+    contexts.forEach((ctx, i) => ctx.putImageData(images[i], 0, 0));
+  }
+  const [alphaMap, normalMap] = canvases.map(canvas => texture(canvas));
+  alphaMap.wrapS = normalMap.wrapS = THREE.RepeatWrapping;
+  const result = { alphaMap, normalMap };
+  textureCache.set(cacheKey, result);
+  return result;
+}
+
+// Plain alpha blending would fade the highlights together with the plastic. Clear plastic keeps its
+// reflections, so the specular part adds its own coverage while the body stays see-through.
+export class ClearPlasticMaterial extends THREE.MeshPhysicalMaterial {
+  onBeforeCompile(shader) {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec3 plasticGloss = totalSpecular;
+      #ifdef USE_CLEARCOAT
+        plasticGloss = totalSpecular * ( 1.0 - material.clearcoat * Fcc )
+          + ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat;
+      #endif
+      vec3 plasticBody = max( outgoingLight - plasticGloss, vec3( 0.0 ) );
+      // Mapped films run at full opacity, so X-ray mode can fade body and gloss together.
+      #ifdef USE_ALPHAMAP
+        plasticGloss *= opacity;
+      #endif
+      float bodyAlpha = diffuseColor.a;
+      float glossAlpha = clamp( dot( plasticGloss, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.0, 1.0 );
+      diffuseColor.a = clamp( bodyAlpha + ( 1.0 - bodyAlpha ) * glossAlpha, 0.001, 0.94 );
+      outgoingLight = ( plasticBody * bodyAlpha + plasticGloss ) / diffuseColor.a;
+      #include <opaque_fragment>`);
+  }
+}
+
+// Outline of a wrapped block seen from above. Distance runs left to right as seen from outside:
+// front, right, back, left. Shared by the film and the tarpaulin skirt.
+export function roundedRectPath(halfX, halfZ, radius) {
+  const w = 2 * (halfX - radius), d = 2 * (halfZ - radius), arc = Math.PI / 2 * radius;
+  const sides = [
+    { length: w, x: -w / 2, z: halfZ, dx: 1, dz: 0, nx: 0, nz: 1 },
+    { length: d, x: halfX, z: d / 2, dx: 0, dz: -1, nx: 1, nz: 0 },
+    { length: w, x: w / 2, z: -halfZ, dx: -1, dz: 0, nx: 0, nz: -1 },
+    { length: d, x: -halfX, z: -d / 2, dx: 0, dz: 1, nx: -1, nz: 0 }
+  ];
+  let start = 0;
+  for (const side of sides) {
+    side.start = start;
+    start += side.length + arc;
+  }
+  const length = start;
+  return {
+    length, arc, sides,
+    at(distance) {
+      const s = (distance % length + length) % length;
+      const side = sides.findLast(item => s >= item.start);
+      const run = s - side.start;
+      if (run <= side.length) {
+        return { x: side.x + side.dx * run, z: side.z + side.dz * run, nx: side.nx, nz: side.nz };
+      }
+      const angle = (run - side.length) / radius, cos = Math.cos(angle), sin = Math.sin(angle);
+      const nx = side.nx * cos + side.dx * sin, nz = side.nz * cos + side.dz * sin;
+      return {
+        x: side.x + side.dx * side.length + (nx - side.nx) * radius,
+        z: side.z + side.dz * side.length + (nz - side.nz) * radius, nx, nz
+      };
+    },
+    // Sample positions for flat runs and corner arcs.
+    stations(flatSteps, arcSteps) {
+      const result = [];
+      for (const side of sides) {
+        for (let i = 0; i < flatSteps; i++) result.push(side.start + side.length * i / flatSteps);
+        for (let i = 0; i < arcSteps; i++) result.push(side.start + side.length + arc * i / arcSteps);
+      }
+      return [...result, length];
+    }
+  };
 }
 
 export function createWoodPBRSet({ orientation = 'horizontal', seed = 6157, ...tier } = {}) {

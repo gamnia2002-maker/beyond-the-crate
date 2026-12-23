@@ -89,7 +89,7 @@ export const dictionary = {
     ],
     "descriptions": [
       "先記錄箱體全景，再檢查穿刺、水痕與搬運痕跡。",
-      "指示器提供運送線索，觸發不直接證明設備受損。",
+      "記錄器提供運送線索，峰值不直接證明設備受損。",
       "檢查固定與緩衝原位，先拍照，再進行處理。",
       "逐層對照破口，確認袋體與熱封接縫的完整性。",
       "搭配多項跡象判讀，濕度卡變色不等於進水。",
@@ -305,7 +305,7 @@ export const dictionary = {
     ],
     "descriptions": [
       "Record the whole crate first, then inspect punctures, water stains and handling marks.",
-      "Indicators provide transit clues. Triggering does not directly establish equipment damage.",
+      "Logger data provides transit clues. A peak does not directly establish equipment damage.",
       "Inspect blocking and cushioning in position. Photograph before taking action.",
       "Compare openings layer by layer and check bag integrity and heat seals.",
       "Assess several signs together. HIC colour change does not establish water ingress.",

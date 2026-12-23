@@ -388,25 +388,25 @@
   },
   {
     "id": "B01",
-    "stage": 2,
+    "stage": 1,
     "titleZh": "衝擊指示器變紅",
     "titleEn": "Triggered impact indicator",
     "part": "impactIndicator",
     "position": [
-      0.45,
-      1.56,
-      1.12
+      0.55,
+      1.53,
+      1.14
     ],
     "camera": {
       "position": [
-        1.9,
-        2.1,
+        1.25,
+        1.95,
         4.0
       ],
       "target": [
-        0.45,
-        1.56,
-        1.12
+        0.55,
+        1.53,
+        1.14
       ]
     },
     "appearance": "衝擊指示管呈紅色，表示此示例指示器已觸發。門檻值僅為示例，實際依標籤規格。",
@@ -427,25 +427,25 @@
   },
   {
     "id": "B02",
-    "stage": 2,
+    "stage": 1,
     "titleZh": "傾倒指示器變紅",
     "titleEn": "Triggered tilt indicator",
     "part": "tiltIndicator",
     "position": [
-      0.82,
-      1.56,
-      1.12
+      1.08,
+      1.53,
+      1.14
     ],
     "camera": {
       "position": [
-        2.2,
-        2.0,
-        4.0
+        2.1,
+        1.95,
+        3.95
       ],
       "target": [
-        0.82,
-        1.56,
-        1.12
+        1.08,
+        1.53,
+        1.14
       ]
     },
     "appearance": "傾斜指示區呈紅色，表示此示例指示器已觸發。門檻值僅為示例，實際依標籤規格。",
@@ -466,25 +466,25 @@
   },
   {
     "id": "B03",
-    "stage": 2,
+    "stage": 1,
     "titleZh": "指示器脫落（殘膠）",
     "titleEn": "Missing indicator and adhesive residue",
     "part": "indicatorResidue",
     "position": [
-      0.07,
-      1.56,
-      1.12
+      0.2,
+      1.53,
+      1.13
     ],
     "camera": {
       "position": [
-        -1.2,
-        2.0,
+        -0.5,
+        1.95,
         4.0
       ],
       "target": [
-        0.07,
-        1.56,
-        1.12
+        0.2,
+        1.53,
+        1.13
       ]
     },
     "appearance": "應有指示器的位置只留下矩形殘膠。是否原有安裝及脫落時間須進一步確認。",
