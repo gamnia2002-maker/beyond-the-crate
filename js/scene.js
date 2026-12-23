@@ -3,7 +3,10 @@ import { t, getLang } from './i18n.js';
 import {
   createWoodPBRSet, createBrushedMetalPBRSet, createPowderCoatPBRSet, createVacuumFoilPBRSet,
   createTarpCanvasPBRSet, createTarpSeamPBRSet, createStretchFilmSet, ClearPlasticMaterial,
-  createBeveledBoxGeometry, createIndustrialIBL, createContactShadow, roundedRectPath, seededRandom
+  createFoamPBRSet, createSplitWoodPBRSet, createHeatSealPBRSet, createPouchPBRSet,
+  createWaterStainSet, createMouldSet, createRustSet,
+  ClothMaterial, ClothDepthMaterial, FilmMaterial, FoilMaterial, clothMotion, filmMotion, foilMotion,
+  createBeveledBoxGeometry, createIndustrialIBL, createContactShadow, createInspectionBay, roundedRectPath, seededRandom
 } from './realism-utils.js';
 
 const V = (a) => new THREE.Vector3(...a);
@@ -40,7 +43,6 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const orange = new THREE.MeshStandardMaterial({color:'#ff8a1f',roughness:.55});
   const yellow = new THREE.MeshStandardMaterial({color:'#efbd32',metalness:.25,roughness:.45});
   const red = new THREE.MeshStandardMaterial({color:'#e5322d',roughness:.5});
-  const foam = new THREE.MeshStandardMaterial({color:'#d3b5ba',roughness:1});
   const pe = new THREE.MeshStandardMaterial({color:'#b6d6dc',transparent:true,opacity:.13,roughness:.35,metalness:.05,side:THREE.DoubleSide,depthWrite:false});
   const esd = new THREE.MeshStandardMaterial({color:'#d49eb7',transparent:true,opacity:.29,roughness:.5,side:THREE.DoubleSide,depthWrite:false});
   const geometries = {box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,24),ball:new THREE.SphereGeometry(1,10,7)};
@@ -71,11 +73,43 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     const host=new THREE.Group(),normal=new THREE.Group(),damaged=new THREE.Group();layers[layer].add(host);host.add(normal,damaged);create(normal,false,byId[id].position);create(damaged,true,byId[id].position);
     normal.visible=false;damaged.traverse(o=>{if(o.isMesh){o.userData.damage=id;if(['A01','A02','A04','D01','D02'].includes(id)&&['BoxGeometry','PlaneGeometry'].includes(o.geometry.type)){o.geometry.computeBoundingBox();const size=o.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(o.scale);o.userData.damageEnvelope=Math.max(size.x,size.y,size.z)>.7;}}});parts[byId[id].part]=host;variants[id]={host,normal,damaged,state:true,layer};host.name=byId[id].part;return host;
   }
-  function splinter(pos,parent,axis='x',count=12,spread=.22,material=freshWood) {
-    for(let i=0;i<count;i++){
-      const a=rand()*Math.PI*2;const p=[...pos];p[1]+=Math.sin(a)*spread;p[axis==='x'?2:0]+=Math.cos(a)*spread;
-      const m=box(p,[.02,.02,.1+rand()*.12],material,parent);if(axis==='z')m.rotation.y=Math.PI/2;m.rotation.x=a;m.rotation.z=(rand()-.5)*1.5;
+  // Torn material is built from tapered shards. One set becomes one mesh.
+  function shardSet() {
+    const position = [], uv = [], side = new THREE.Vector3(), lift = new THREE.Vector3(), way = new THREE.Vector3();
+    return {
+      add(root, reach, width, thickness, band = 0) {
+        const from = V(root), tip = V(root).add(way.fromArray(reach)), length = way.length();
+        side.set(0,1,0); if (Math.abs(way.y) > length*.8) side.set(1,0,0);
+        side.cross(way).normalize(); lift.crossVectors(way,side).normalize();
+        const ring = [[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b]) =>
+          from.clone().addScaledVector(side,a*width/2).addScaledVector(lift,b*thickness/2));
+        for (let i = 0; i < 4; i++) {
+          for (const p of [ring[i],ring[(i+1)%4],tip]) position.push(p.x,p.y,p.z);
+          uv.push(0,band, 0,band+width*3, Math.min(1,length*4),band+width*1.5);
+        }
+      },
+      build(material, parent) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+        geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        geometry.computeVertexNormals();
+        return mesh(geometry,material,[0,0,0],parent);
+      }
+    };
+  }
+  // A broken timber end: fibres of uneven length stand out of the cross-section along one axis.
+  function fractureEnd(centre, axis, sign, extents, reach, count, parent, seed) {
+    const random = seededRandom(seed), shards = shardSet(), others = [0,1,2].filter(i => i !== axis);
+    for (let i = 0; i < count; i++) {
+      const root = [...centre], way = [0,0,0], length = reach*(.18+.82*random()**1.8);
+      others.forEach((j,k) => {
+        root[j] += (random()-.5)*extents[k]*.92;
+        way[j] = (random()-.5)*length*.34;
+      });
+      root[axis] -= sign*.014; way[axis] = sign*(length+.014);
+      shards.add(root,way,.007+random()*.014,.003+random()*.007,random()*.9);
     }
+    return shards.build(splitWood,parent);
   }
   function holedWall(parent,pos,width,height,depth,mat,axis='x',holeW=.27,holeH=.16) {
     const [x,y,z]=pos;
@@ -89,18 +123,17 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   scene.add(new THREE.HemisphereLight('#edf1f4','#3b444d',.95));
   const key=new THREE.DirectionalLight('#fff6eb',2.35);key.position.set(-3,7,5);key.castShadow=!mobile;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;key.shadow.camera.top=5;key.shadow.camera.bottom=-5;key.shadow.normalBias=.025;scene.add(key);
   const rim=new THREE.DirectionalLight('#e1e9f2',1.3);rim.position.set(4,4,-5);scene.add(rim);
-  const floor=mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:'#1d2933',roughness:.94,metalness:.15}),[0,-.025,0],scene);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
-  const grid=new THREE.GridHelper(30,60,'#34414c','#293640');grid.position.y=-.019;grid.material.transparent=true;grid.material.opacity=.32;scene.add(grid);
+  const bay = createInspectionBay(scene,mobile,Math.min(mobile ? 4 : 8,renderer.capabilities.getMaxAnisotropy()));
   createContactShadow(scene);
   function chamferedBox(pos, size, bevel, material, parent) {
     return mesh(createBeveledBoxGeometry(...size, bevel, mobile), material, pos, parent);
   }
   // The vendored Three.js version controls scene environment intensity per material.
-  function pbrMaterial({ map, roughnessMap, normalMap }, metalness, envMapIntensity, normalStrength = 1, includeNormal = true) {
+  function pbrMaterial({ map, roughnessMap, normalMap }, metalness, envMapIntensity, normalStrength = 1, includeNormal = true, Type = THREE.MeshStandardMaterial) {
     const maps = { map, roughnessMap };
     if (includeNormal && normalMap) maps.normalMap = normalMap;
     for (const map of Object.values(maps)) map.anisotropy = Math.min(mobile ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
-    return new THREE.MeshStandardMaterial({
+    return new Type({
       ...maps, metalness, envMapIntensity, roughness: 1,
       normalScale: new THREE.Vector2(normalStrength, normalStrength)
     });
@@ -129,6 +162,8 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   alternatePlank.color.set('#f7f3ec');
   const cutWood = crateWood.clone();
   cutWood.color.set('#fff5de');
+  const splitWood = pbrMaterial(createSplitWoodPBRSet({ mobile }), 0, .5, 1);
+  splitWood.side = THREE.DoubleSide;
   const seamWood = new THREE.MeshStandardMaterial({ color:'#69553d', roughness:.91 });
   const cornerSteel = new THREE.MeshStandardMaterial({ color:'#7b7e78', metalness:.68, roughness:.55 });
   const graphiteCoat = pbrMaterial(createPowderCoatPBRSet({ mobile, hero:false, graphite:true }), .34, .84, .7, !mobile);
@@ -172,7 +207,9 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     else{
       box([-.91,.18,.88],[.3,.17,.25],palletWood,g).rotation.z=.09;
       box([-.45,.14,.88],[.35,.17,.25],palletWood,g).rotation.z=-.16;
-      splinter([-.68,.2,.88],g,'z',10,.07,cutWood);
+      // Both broken faces of the stringer show their torn cross-section.
+      fractureEnd([-.762,.194,.88],0,1,[.15,.22],.085,mobile ? 26 : 44,g,1409);
+      fractureEnd([-.623,.168,.88],0,-1,[.15,.22],.075,mobile ? 26 : 44,g,1423);
     }
   });
   variant('A12','base',(g,d)=>{
@@ -180,7 +217,8 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     else{
       box([-1.44,.32,.61],[.07,.09,.08],palletWood,g);
       box([-1.44,.32,.84],[.07,.09,.08],palletWood,g);
-      splinter([-1.44,.32,.72],g,'x',9,.11,cutWood);
+      fractureEnd([-1.44,.32,.65],2,1,[.065,.085],.062,mobile ? 14 : 24,g,1427);
+      fractureEnd([-1.44,.32,.80],2,-1,[.065,.085],.055,mobile ? 14 : 24,g,1429);
     }
   });
 
@@ -214,27 +252,36 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
       holedWall(g,p,1.44,.526,.085,crateWood,'x',.22,.12);
       // Close the entire remaining plank span, including the former bright vertical gap.
       box([-1.43,1.12,-.72],[.085,.526,.68],crateWood,g);
-      const rawWood=crateWood.clone();rawWood.color.set('#a68965');rawWood.side=THREE.DoubleSide;
-      const fibreWood=new THREE.MeshStandardMaterial({ color:'#c7a677', roughness:.9, side:THREE.DoubleSide });
-      const darkFibre=new THREE.MeshStandardMaterial({ color:'#826648', roughness:.9, side:THREE.DoubleSide });
+      const rawWood=splitWood.clone();rawWood.color.set('#c9ad86');
+      const darkFibre=splitWood.clone();darkFibre.color.set('#94765a');
       for(const y of [1.058,1.182])detail(box([-1.43,y,.34],[.087,.005,.228],rawWood,g));
       for(const z of [.228,.452])detail(box([-1.43,1.12,z],[.087,.125,.005],rawWood,g));
       // A translucent contact shadow darkens the recess without filling the wooden opening.
       const recess=mesh(new THREE.PlaneGeometry(.218,.118),new THREE.MeshBasicMaterial({color:'#17120d',transparent:true,opacity:.88,side:THREE.DoubleSide,depthWrite:false}),[-1.375,1.12,.34],g);
       recess.rotation.y=-Math.PI/2;recess.castShadow=false;
-      for(let i=0;i<22;i++){
-        const top=i%2===0,z=.232+rand()*.216,y=top?1.18:1.06;
-        const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([
-          -1.475,y,z-.006, -1.475,y,z+.006, -1.345-rand()*.025,y+(top?-.025:.025),z+(rand()-.5)*.025
-        ],3));geometry.computeVertexNormals();mesh(geometry,i%4?fibreWood:darkFibre,[0,0,0],g);
+      // Fibres follow the tine inward. They stay near the rim, so the existing opening remains clear.
+      const torn=[shardSet(),shardSet()],random=seededRandom(1433),fibres=mobile?46:84;
+      for(let i=0;i<fibres;i++){
+        const side=i%5,along=random(),onEnds=side===4,ny=side%2?1:-1,nz=along>.5?1:-1;
+        const y=onEnds?1.062+random()*.116:1.12-ny*.060,z=onEnds?.34-nz*.110:.232+along*.216;
+        const length=(.030+.075*random()**2)*(onEnds?.7:1),lean=.06+random()*.26;
+        torn[i%4?0:1].add([-1.470+random()*.075,y,z],
+          [length,onEnds?(random()-.5)*length*.3:ny*length*lean,onEnds?nz*length*lean:(random()-.5)*length*.5],
+          .005+random()*.010,.002+random()*.005,random()*.9);
       }
+      torn[0].build(splitWood,g);torn[1].build(darkFibre,g);
       const crackWood=new THREE.MeshStandardMaterial({color:'#46301d',roughness:1});
       for(const [y,z,dy,dz] of [[1.18,.23,.045,-.075],[1.06,.23,-.035,-.10],[1.18,.45,.03,.10],[1.06,.45,-.035,.075]])
         path([[-1.476,y,z],[-1.477,y+dy*.45,z+dz*.55],[-1.476,y+dy,z+dz]],.0025,crackWood,g);
     }
     else box([-1.43,1.12,0],[.085,.526,2.12],crateWood,g);
   });
-  variant('A02','crate',(g,d)=>{box([0,1.56,1.08],[2.84,.326,.085],crateWood,g);if(d){detail(path([[-.9,1.61,1.126],[-.71,1.64,1.128],[-.48,1.67,1.13],[-.28,1.65,1.128],[.12,1.70,1.127]],.008,new THREE.MeshStandardMaterial({color:'#382b20',roughness:1}),g));detail(path([[-.48,1.67,1.13],[-.34,1.72,1.13],[-.12,1.74,1.13]],.004,darkSteel,g));}});
+  variant('A02','crate',(g,d)=>{box([0,1.56,1.08],[2.84,.326,.085],crateWood,g);if(d){detail(path([[-.9,1.61,1.126],[-.71,1.64,1.128],[-.48,1.67,1.13],[-.28,1.65,1.128],[.12,1.70,1.127]],.008,new THREE.MeshStandardMaterial({color:'#382b20',roughness:1}),g));detail(path([[-.48,1.67,1.13],[-.34,1.72,1.13],[-.12,1.74,1.13]],.004,seamWood,g));
+    // Lifted fibres sit at the two ends of the recorded crack and along its lips.
+    const lifted=shardSet(),random=seededRandom(1439);
+    for(const [x,y,dy] of [[-.87,1.616,-.004],[-.80,1.626,.006],[-.60,1.655,-.005],[-.42,1.664,.006],[-.18,1.660,-.005],[.02,1.686,.005],[.09,1.697,-.004]])
+      for(let i=0;i<3;i++)lifted.add([x+(random()-.5)*.05,y+dy+(random()-.5)*.006,1.121],[(random()>.5?1:-1)*(.025+random()*.035),(random()-.5)*.012,.004+random()*.009],.004+random()*.004,.002,random()*.9);
+    lifted.build(splitWood,g);}});
   // Keep all fittings inside the original rail envelope and on their moving panels.
   for(const x of [-1.27,0,1.27])for(const side of [-1,1]){
     chamferedBox([x,1.49,side*1.14],[.12,2.22,.065],.009,battenWood,layers.crate);
@@ -264,10 +311,16 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     }
     if(d)g.traverse(o=>{if(o.isMesh)o.userData.damageEnvelope=true;});
   });
-  const stain=canvasTexture('water',c=>{c.clearRect(0,0,512,512);c.fillStyle='#63422455';c.beginPath();c.moveTo(0,512);for(let x=0;x<=512;x+=8)c.lineTo(x,100+rand()*25);c.lineTo(512,512);c.fill();c.strokeStyle='#60401b99';c.lineWidth=4;c.beginPath();for(let x=0;x<=512;x+=8){const y=106+Math.sin(x*.04)*4;if(x===0)c.moveTo(x,y);else c.lineTo(x,y);}c.stroke();for(let i=0;i<150;i++){c.fillStyle='#49321b0c';c.fillRect(rand()*512,130+rand()*380,3,rand()*170);}});
-  variant('A05','crate',(g,d)=>{if(d)decal(stain,[1.477,.66,-.12],[1.82,.53],g,'x');});
-  const mouldTex=canvasTexture('mould',c=>{for(let i=0;i<600;i++){const x=256+(rand()-.5)*430,y=256+(rand()-.5)*340;if(rand()>(Math.abs(x-256)/256)) {c.fillStyle=rand()>.5?'#273b1b99':'#19201d99';c.beginPath();c.arc(x,y,2+rand()*8,0,Math.PI*2);c.fill();}}});
-  variant('A06','crate',(g,d)=>{if(d)decal(mouldTex,[1.479,1.02,-.62],[.65,.45],g,'x');});
+  // Marks keep their recorded position and size. Only their edges, density and gloss are refined.
+  function surfaceMark(set,pos,size,parent,axis,envMapIntensity=1) {
+    for(const map of Object.values(set))map.anisotropy=Math.min(mobile?2:4,renderer.capabilities.getMaxAnisotropy());
+    const mark=decal(set.map,pos,size,parent,axis);
+    mark.material.roughnessMap=set.roughnessMap;mark.material.roughness=1;mark.material.envMapIntensity=envMapIntensity;
+    mark.castShadow=false;
+    return mark;
+  }
+  variant('A05','crate',(g,d)=>{if(d)surfaceMark(createWaterStainSet({mobile}),[1.477,.66,-.12],[1.82,.53],g,'x',1.35);});
+  variant('A06','crate',(g,d)=>{if(d)surfaceMark(createMouldSet({mobile}),[1.479,1.02,-.62],[.65,.45],g,'x',.5);});
   variant('A09','crate',(g,d)=>{if(d){for(let i=0;i<6;i++){const x=.78+(i%2)*.16,y=1.66+Math.floor(i/2)*.10;detail(cyl([x,y,1.131],.017,.01,machinedMetal,g,'z'));detail(box([x+.04,y,1.127],[.035,.012,.002],cutWood,g));}detail(box([.88,1.79,1.13],[.035,.17,.007],cutWood,g)).rotation.z=.4;}});
   // Silkscreen handling marks, generic crate identification and fictional treatment stamp.
   const handling=canvasTexture('handling',c=>{
@@ -468,11 +521,12 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const tarpClosed = new THREE.Group(), tarpPulled = new THREE.Group();
   layers.tarp.add(tarpClosed,tarpPulled);
   const mix = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
-  const tarpCanvas = pbrMaterial(createTarpCanvasPBRSet({ mobile }), 0, .72, .95);
-  const tarpSeam = pbrMaterial(createTarpSeamPBRSet({ mobile }), 0, .72, .9);
+  // Everything sewn to the cloth uses the same flexible material, so it bends with the sheet.
+  const tarpCanvas = pbrMaterial(createTarpCanvasPBRSet({ mobile }), 0, .72, .95, true, ClothMaterial);
+  const tarpSeam = pbrMaterial(createTarpSeamPBRSet({ mobile }), 0, .72, .9, true, ClothMaterial);
   for (const material of [tarpCanvas,tarpSeam]) { material.side = THREE.DoubleSide; material.vertexColors = true; }
-  const eyeletMetal = new THREE.MeshStandardMaterial({ color:'#b3a67f', metalness:.86, roughness:.36 });
-  const eyeletHole = new THREE.MeshStandardMaterial({ color:'#11150f', roughness:1 });
+  const eyeletMetal = new ClothMaterial({ color:'#b3a67f', metalness:.86, roughness:.36 });
+  const eyeletHole = new ClothMaterial({ color:'#11150f', roughness:1 });
   const tarpPath = roundedRectPath(1.55,1.21,.05), foldZ = -.40, tarpTile = .5;
   const tear = { x0:.56, x1:.92, z0:-.79, z1:-.45 };
   const spaced = (from,to,count) => Array.from({ length:count+1 },(_,i) => mix(from,to,i/count));
@@ -665,7 +719,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
       drape(g,tarpCanvas,within(roofX,tear.x0,tear.x1),within(rows,tear.z0,tear.z1),roof,{ tone:roofTone });
       return;
     }
-    const worn = new THREE.MeshStandardMaterial({ map:tearWear, transparent:true, roughness:1, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1 });
+    const worn = new ClothMaterial({ map:tearWear, transparent:true, roughness:1, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1 });
     drape(g,worn,within(roofX,wearArea.x,wearArea.x+wearArea.width),within(rows,wearArea.z,wearArea.z+wearArea.depth),roof,{
       lift:.0025, skip:insideTear, uv:(x,z) => [(x-wearArea.x)/wearArea.width,(z-wearArea.z)/wearArea.depth]
     }).castShadow = false;
@@ -700,7 +754,7 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
       fringe.computeVertexNormals(); fringe.computeBoundingBox(); fringe.computeBoundingSphere();
     }
     redrape();
-    mesh(fringe,new THREE.MeshStandardMaterial({ color:'#a3ab95', roughness:1, side:THREE.DoubleSide }),[0,0,0],g).userData.redrape = redrape;
+    mesh(fringe,new ClothMaterial({ color:'#a3ab95', roughness:1, side:THREE.DoubleSide }),[0,0,0],g).userData.redrape = redrape;
   });
   function setTarpPose(closed){tarpClosed.visible=closed;tarpPulled.visible=!closed;}
   // The data logger stays on the skid as the interior monitoring device.
@@ -809,10 +863,53 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   }
 
   // The left service skin keeps its original fork-impact deformation.
+  const scuffTex=canvasTexture('dent-scuffs',c=>{
+    const random=seededRandom(5227);
+    c.clearRect(0,0,512,512);c.lineCap='round';
+    // Primer shows where the coating was rubbed. Bright hairlines cut through to the metal.
+    for(let i=0;i<260;i++){
+      const angle=random()*Math.PI*2,reach=random()**1.6*150,x=256+Math.cos(angle)*reach*1.2,y=256+Math.sin(angle)*reach;
+      c.strokeStyle=`rgba(92,101,109,${(.07+random()*.20).toFixed(3)})`;c.lineWidth=1.5+random()*6;
+      const length=8+random()*40,tilt=-.12+random()*.24;
+      c.beginPath();c.moveTo(x-length,y-length*tilt);c.lineTo(x+length,y+length*tilt);c.stroke();
+    }
+    for(let i=0;i<64;i++){
+      const x=256+(random()-.5)*330,y=256+(random()-.5)*230,length=14+random()*74,tilt=-.10+random()*.26;
+      c.strokeStyle=random()>.45?`rgba(204,211,216,${(.3+random()*.5).toFixed(3)})`:`rgba(58,66,73,${(.25+random()*.4).toFixed(3)})`;
+      c.lineWidth=.6+random()*1.5;
+      c.beginPath();c.moveTo(x-length,y-length*tilt);c.quadraticCurveTo(x,y+(random()-.5)*7,x+length,y+length*tilt);c.stroke();
+    }
+    const fade=c.createRadialGradient(256,256,70,256,256,250);
+    fade.addColorStop(0,'rgba(0,0,0,1)');fade.addColorStop(1,'rgba(0,0,0,0)');
+    c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,512,512);
+    c.globalCompositeOperation='source-over';
+  });
   variant('G01','equipment',(g,d)=>{
-    const geo=new THREE.PlaneGeometry(1.34,1.42,30,26),a=geo.attributes.position;
-    for(let i=0;i<a.count;i++){const u=a.getX(i),v=a.getY(i);const z=u,wy=v+1.29;const depth=d?.14*Math.exp(-((z-.34)**2/.032+(wy-1.12)**2/.018)):0;a.setZ(i,-depth);}
+    const geo=d?new THREE.PlaneGeometry(1.34,1.42,mobile?34:48,mobile?30:42):new THREE.PlaneGeometry(1.34,1.42),a=geo.attributes.position;
+    // Same position and depth as before. Metal pushed aside forms a low ring, and two creases leave the dent.
+    const dent=(z,y)=>{
+      const q=(z-.34)**2/.032+(y-1.12)**2/.018,ring=.0065*Math.exp(-((Math.sqrt(q)-1.95)**2)/.16);
+      const crease=(sz,sy)=>{const u=((z-.34)*sz+(y-1.12)*sy),w=(z-.34)*sy-(y-1.12)*sz;return u<=0?0:.006*Math.exp(-((w/.020)**2)-(((u-.17)/.07)**2));};
+      return .14*Math.exp(-q)-ring+crease(.92,.39)+crease(-.80,-.60);
+    };
+    if(d){
+      // Rows and columns gather around the dent, where the curvature is.
+      const gather=(value,centre,half)=>{const t=clamp((value+half)/(2*half),0,1),c=(centre+half)/(2*half);
+        const s=t<c?-((c-t)/c):(t-c)/(1-c),bent=Math.sign(s)*(.45*Math.abs(s)+.55*Math.abs(s)**2.4);
+        return -half+2*half*(bent<0?c+bent*c:c+bent*(1-c));};
+      for(let i=0;i<a.count;i++)a.setXY(i,gather(a.getX(i),.34,.67),gather(a.getY(i),-.17,.71));
+      const uv=geo.attributes.uv;
+      for(let i=0;i<a.count;i++){uv.setXY(i,.5+a.getX(i)/1.34,.5+a.getY(i)/1.42);a.setZ(i,-dent(a.getX(i),a.getY(i)+1.29));}
+    }
     geo.computeVertexNormals();const m=mesh(geo,powderCoat,[-1.0,1.29,0],g);m.rotation.y=-Math.PI/2;
+    if(d){
+      // Coating wear and fine scratches stay inside the dented contact area.
+      const scuffs=new THREE.PlaneGeometry(.40,.30,mobile?18:28,mobile?14:22),b=scuffs.attributes.position;
+      for(let i=0;i<b.count;i++){const u=b.getX(i)+.34,v=b.getY(i)-.17;b.setXYZ(i,u,v,.0016-dent(u,v+1.29));}
+      scuffs.computeVertexNormals();
+      const worn=new THREE.MeshStandardMaterial({map:scuffTex,transparent:true,roughness:.42,metalness:.35,envMapIntensity:.9,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      const mark=mesh(scuffs,worn,[-1.0,1.29,0],g);mark.rotation.y=-Math.PI/2;mark.castShadow=false;
+    }
     for(const z of [-.59,.59])for(const y of [.64,1.94]){
       hardware(washer,[-1.003,y,z],.017,.007,recessMetal,g,'x');
       hardware(hexHead,[-1.012,y,z],.012,.015,screwMetal,g,'x');
@@ -863,63 +960,212 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   variant('C03','bracing',(g,d)=>{box([.85,.48,.96],[.22,.02,.17],steel,g);const m=box([.85,.54,.91],[.22,.14,.018],steel,g);if(d)m.rotation.x=.6;});
   const footprint = new THREE.LineDashedMaterial({color:'#ffba68',dashSize:.06,gapSize:.035,transparent:true,opacity:.9});
   variant('C05','bracing',(g,d)=>{if(d){const pts=[[-1.04,.495,-.75],[1.04,.495,-.75],[1.04,.495,.79],[-1.04,.495,.79],[-1.04,.495,-.75]];const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(V)),footprint);l.computeLineDistances();g.add(l);box([.35,.365,.79],[.14,.015,.08],orange,g);}});
-  for(const z of [-.97,.97]){box([0,.66,z],[2.48,.14,.12],wood,layers.bracing);box([0,2.27,z],[2.48,.15,.12],wood,layers.bracing);for(const x of [-1.27,1.27])box([x,1.47,z],[.13,1.74,.13],wood,layers.bracing);}
-  variant('C06','bracing',(g,d)=>{if(!d)box([0,2.26,0],[2.55,.15,.16],wood,g);else{const a=box([-.83,2.28,0],[.95,.15,.16],wood,g);a.rotation.z=.06;const b=box([.49,2.19,0],[1.57,.15,.16],wood,g);b.rotation.z=-.12;splinter([-.30,2.26,0],g,'z',12,.08);}});
-  for(const x of [-1.14,1.14])for(const z of [-.70,.70]){box([x,1.35,z],[.15,1.48,.19],foam,layers.cushioning);box([x,2.15,z],[.23,.17,.25],foam,layers.cushioning);}
-  variant('C08','cushioning',(g,d)=>{if(!d)box([-1.20,1.12,.34],[.19,.51,.53],foam,g);else{holedWall(g,[-1.20,1.12,.34],.53,.51,.10,foam,'x',.30,.17);for(let i=0;i<9;i++)box([-1.20+rand()*.04,1.05+rand()*.14,.18+rand()*.3],[.03,.04,.04],foam,g);}});
+  // Internal blocking is sawn from the same timber as the crate.
+  const braceRail = crateWood.clone(), bracePost = battenWood.clone();
+  braceRail.color.set('#e9d8bd'); bracePost.color.copy(braceRail.color);
+  for(const z of [-.97,.97]){box([0,.66,z],[2.48,.14,.12],braceRail,layers.bracing);box([0,2.27,z],[2.48,.15,.12],braceRail,layers.bracing);for(const x of [-1.27,1.27])box([x,1.47,z],[.13,1.74,.13],bracePost,layers.bracing);}
+  variant('C06','bracing',(g,d)=>{
+    if(!d){box([0,2.26,0],[2.55,.15,.16],braceRail,g);return;}
+    box([-.83,2.28,0],[.95,.15,.16],braceRail,g).rotation.z=.06;
+    box([.49,2.19,0],[1.57,.15,.16],braceRail,g).rotation.z=-.12;
+    // Long fibres on both faces of the break, uneven as in timber that failed in bending.
+    fractureEnd([-.357,2.308,0],0,1,[.135,.145],.125,mobile?30:54,g,1447);
+    fractureEnd([-.289,2.284,0],0,-1,[.135,.145],.105,mobile?30:54,g,1451);
+  });
+
+  // Cut foam: metric cell scale, crisp edges and permanent set where the equipment frame bears on it.
+  const foam = pbrMaterial(createFoamPBRSet({ mobile }), 0, .5, 1);
+  foam.vertexColors = true; foam.side = THREE.DoubleSide;
+  const foamTile = .17, foamTone = k => [k*1.01,k*.99,k*.985];
+  function foamBlock([x,y,z],[w,h,d],parent,contacts) {
+    const geometry = new THREE.BoxGeometry(w,h,d,2,Math.max(2,Math.round(h/(mobile ? .08 : .045))),3);
+    const { position, normal, uv } = geometry.attributes, colors = new Float32Array(position.count*3), inward = x > 0 ? -1 : 1;
+    for (let i = 0; i < position.count; i++) {
+      const px = position.getX(i), py = position.getY(i), pz = position.getZ(i);
+      const press = contacts.reduce((most,[at,reach]) => Math.max(most,Math.exp(-(((y+py-at)/reach)**2))),0);
+      const side = press*clamp(.5+inward*px/w,0,1);
+      if (Math.abs(normal.getX(i)) > .5) uv.setXY(i,(z+pz)/foamTile,(y+py)/foamTile);
+      else if (Math.abs(normal.getY(i)) > .5) uv.setXY(i,(x+px)/foamTile,(z+pz)/foamTile);
+      else uv.setXY(i,(x+px)/foamTile,(y+py)/foamTile);
+      // The bearing face sinks in and the flanks bulge slightly.
+      position.setXYZ(i,px-inward*side*.014,py,pz*(1+side*.045));
+      colors.set(foamTone(1-.30*side),i*3);
+    }
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    return mesh(geometry,foam,[x,y,z],parent);
+  }
+  for(const x of [-1.14,1.14])for(const z of [-.70,.70]){
+    foamBlock([x,1.35,z],[.15,1.48,.19],layers.cushioning,[[.62,.05],[1.32,.05],[2.06,.045]]);
+    foamBlock([x,2.15,z],[.23,.17,.25],layers.cushioning,[[2.075,.035]]);
+  }
+
+  // Punctures share one outline. Irregular edges only move away from the centre, so the recorded
+  // opening is never narrowed.
+  function piercing(cz,cy,hw,hh,rag) {
+    const near = (a,b) => Math.abs(a-b) < 1e-6;
+    const fray = v => rag*(.5+.5*Math.sin(v*97+1.1))*(.6+.4*Math.sin(v*211));
+    return {
+      inside:(z,y) => Math.abs(z-cz) < hw-1e-6 && Math.abs(y-cy) < hh-1e-6,
+      edge(z,y) {
+        const onZ = near(Math.abs(z-cz),hw) && Math.abs(y-cy) < hh+1e-6, onY = near(Math.abs(y-cy),hh) && Math.abs(z-cz) < hw+1e-6;
+        return [onZ ? z+Math.sign(z-cz)*fray(y) : z,onY ? y+Math.sign(y-cy)*fray(z+7) : y];
+      },
+      distance:(z,y) => Math.hypot(Math.max(0,Math.abs(z-cz)-hw),Math.max(0,Math.abs(y-cy)-hh)),
+      // Runs once around a rectangle about the same centre, one unit per side.
+      around(s,halfZ=hw,halfY=hh) {
+        const base = Math.floor(s), t = s-base, corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
+        const a = corners[(base%4+4)%4], b = corners[((base+1)%4+4)%4];
+        return [cz+halfZ*mix(a[0],b[0],t),cy+halfY*mix(a[1],b[1],t)];
+      }
+    };
+  }
+  // Draped geometry that never changes again can be merged with its layer.
+  function still(sheet) { delete sheet.userData.redrape; return sheet; }
+  const foamCrumb = new THREE.MeshStandardMaterial({ color:'#c9a9af', roughness:1, side:THREE.DoubleSide });
+  variant('C08','cushioning',(g,d)=>{
+    if(!d){foamBlock([-1.20,1.12,.34],[.19,.51,.53],g,[[1.32,.05]]);return;}
+    const hole = piercing(.34,1.12,.15,.085,.012), step = mobile ? .05 : .032;
+    const zs = gridLines(.075,.605,step,[.19,.49]), ys = gridLines(.865,1.375,step,[1.035,1.205]);
+    const crush = (z,y) => Math.exp(-((hole.distance(z,y)/.10)**2));
+    const outerX = (z,y) => -1.295+crush(z,y)*(.078+.005*Math.sin(z*41+y*23));
+    const innerX = (z,y) => -1.105-crush(z,y)*(.034+.004*Math.sin(z*37-y*29));
+    const shade = (z,y) => foamTone(1-.36*crush(z,y)+.03*Math.sin(z*31+y*19)*crush(z,y));
+    const face = (depth,flip) => (a,b,out,exact) => {
+      let z = flip ? a : b, y = flip ? b : a;
+      if (exact) [z,y] = hole.edge(z,y);
+      out.set(depth(z,y),y,z);
+    };
+    still(drape(g,foam,ys,zs,face(outerX,false),{ tone:(y,z)=>shade(z,y), uv:(y,z)=>[z/foamTile,y/foamTile], skip:(y,z)=>hole.inside(z,y) }));
+    still(drape(g,foam,zs,ys,face(innerX,true),{ tone:shade, uv:(z,y)=>[z/foamTile,y/foamTile], skip:hole.inside }));
+    // Torn throat between both faces, then the four cut edges of the pad.
+    const holeZ = zs.filter(z => z > .19-1e-6 && z < .49+1e-6), holeY = ys.filter(y => y > 1.035-1e-6 && y < 1.205+1e-6);
+    const throat = [...holeZ.map(z => (z-.19)/.30),...holeY.map(y => 1+(y-1.035)/.17),
+      ...[...holeZ].reverse().map(z => 2+(.49-z)/.30),...[...holeY].reverse().map(y => 3+(1.205-y)/.17)]
+      .filter((s,i,all) => !i || s-all[i-1] > 1e-6);
+    still(drape(g,foam,throat,[0,.34,.67,1],(s,b,out,exact) => {
+      let [z,y] = hole.around(s);
+      if (exact) [z,y] = hole.edge(z,y);
+      const tear = Math.sin(b*Math.PI)*.005*(1+Math.sin(s*23));
+      out.set(mix(outerX(z,y),innerX(z,y),b),y+Math.sign(y-1.12)*tear,z+Math.sign(z-.34)*tear);
+    },{ tone:()=>foamTone(.62), uv:(s,b)=>[s*1.4,b*.45] }));
+    still(drape(g,foam,spaced(0,4,mobile ? 16 : 32),[0,1],(s,b,out) => {
+      const [z,y] = hole.around(s,.265,.255);
+      out.set(mix(outerX(z,y),innerX(z,y),b),y,z);
+    },{ tone:()=>foamTone(.97), uv:(s,b)=>[s*3.1,b*1.1] }));
+    // Torn cells hang from the inner rim and point along the path of the tine.
+    const tags = shardSet(), random = seededRandom(1453);
+    for (let i = 0; i < 26; i++) {
+      const [z,y] = hole.around((i+random()*.8)/26*4), length = .014+random()*.030;
+      tags.add([-1.150,y,z],[length,(1.12-y)*random()*.22,(.34-z)*random()*.16],.012+random()*.022,.006+random()*.007);
+    }
+    tags.build(foamCrumb,g);
+  });
   // Barrier surfaces leave the actual fork puncture free of geometry.
   function bagSides(layer,material,x,z,y0,y1,omitLeft=false){const height=y1-y0;box([x,(y0+y1)/2,0],[.012,height,z*2],material,layer);if(!omitLeft)box([-x,(y0+y1)/2,0],[.012,height,z*2],material,layer);box([0,(y0+y1)/2,z],[x*2,height,.012],material,layer);box([0,(y0+y1)/2,-z],[x*2,height,.012],material,layer);noisyBox([0,y1,0],[x*2,.018,z*2],material,layer,.022);}
-  const vacuumFoil = pbrMaterial(createVacuumFoilPBRSet({ mobile }), .90, 1.25);
+  const vacuumFoil = pbrMaterial(createVacuumFoilPBRSet({ mobile }), .90, 1.25, 1, true, FoilMaterial);
   vacuumFoil.side = THREE.DoubleSide;
-  const heatSealFoil = brushedMetal.clone();
-  heatSealFoil.color.set('#e5edf4');
-  heatSealFoil.roughness = .90;
-  heatSealFoil.normalScale.set(.43,.43);
-  bagSides(layers.foil,vacuumFoil,1.075,.87,.50,2.25,true);
+  const heatSealFoil = pbrMaterial(createHeatSealPBRSet({ mobile }), .88, 1.2, .9);
+  heatSealFoil.side = THREE.DoubleSide;
+  // Foil walls carry enough vertices to buckle gently at rest and to crackle when the layers move.
+  const foilCell = mobile ? .24 : .13;
+  function foilPanel(pos,size) {
+    const geometry = new THREE.BoxGeometry(...size,...size.map(value => Math.max(1,Math.round(value/foilCell))));
+    const alongX = size[0] > size[2], a = geometry.attributes.position, half = (alongX ? size[0] : size[2])/2;
+    for (let i = 0; i < a.count; i++) {
+      const u = alongX ? a.getX(i) : a.getZ(i), y = a.getY(i);
+      const hold = clamp(Math.min(half-Math.abs(u),size[1]/2-Math.abs(y))*9,0,1);
+      const buckle = hold*.003*(Math.sin(u*13+y*7)+.6*Math.sin(u*29-y*17));
+      if (alongX) a.setZ(i,a.getZ(i)+buckle); else a.setX(i,a.getX(i)+buckle);
+    }
+    geometry.computeVertexNormals();
+    return mesh(geometry,vacuumFoil,pos,layers.foil);
+  }
+  foilPanel([1.075,1.375,0],[.012,1.75,1.74]);
+  for(const z of [-.87,.87])foilPanel([0,1.375,z],[2.15,1.75,.012]);
+  noisyBox([0,2.25,0],[2.15,.018,1.74],vacuumFoil,layers.foil,.022);
   variant('D02','foil',(g,d)=>{
-    if(d){
-      holedWall(g,[-1.075,1.12,.34],.98,1.24,.012,vacuumFoil,'x',.26,.14);
-      box([-1.075,1.12,-.60],[.012,1.24,.46],vacuumFoil,g);
-      box([-1.075,2.0,0],[.012,.5,1.66],vacuumFoil,g);
-      splinter([-1.075,1.12,.34],g,'x',7,.12,vacuumFoil);
-    }else noisyBox([-1.075,1.375,0],[.014,1.75,1.66],vacuumFoil,g,.016);
+    const hole = piercing(.34,1.12,.13,.07,.007), step = mobile ? .13 : .075;
+    const near = (from,to,count) => d ? spaced(from,to,count) : [];
+    const zs = gridLines(-.83,.83,step,d ? [.21,.47] : [],near(.13,.55,mobile ? 8 : 14));
+    const ys = gridLines(.50,2.25,step,d ? [1.05,1.19] : [],near(.98,1.26,mobile ? 6 : 10));
+    const wallX = (z,y) => {
+      const hold = clamp(Math.min(.83-Math.abs(z),y-.50,2.25-y)*9,0,1);
+      const rest = -1.075+hold*.0035*(Math.sin(z*13+y*7)+.6*Math.sin(z*29-y*17));
+      if (!d) return rest;
+      // The rim is drawn inward and short creases radiate from the existing hole.
+      const away = hole.distance(z,y), angle = Math.atan2(y-1.12,z-.34);
+      return rest+.028*Math.exp(-away/.040)+.0075*Math.exp(-away/.10)*Math.sin(angle*11+away*36);
+    };
+    const wall = still(drape(g,vacuumFoil,ys,zs,(y,z,out,exact) => {
+      if (exact && d) [z,y] = hole.edge(z,y);
+      out.set(wallX(z,y),y,z);
+    },{ uv:(y,z)=>[(z+.83)/1.66,(y-.50)/1.75], skip:d ? (y,z)=>hole.inside(z,y) : undefined }));
+    wall.userData.damageEnvelope = d;
+    if (!d) return;
+    // Folded lips follow the puncture inward and leave the opening itself clear.
+    const lips = shardSet(), random = seededRandom(1459);
+    for (let i = 0; i < 18; i++) {
+      const [z,y] = hole.around((i+.2+random()*.6)/18*4), length = .010+random()*.012;
+      lips.add([-1.049,y,z],[length,(1.12-y)*random()*.14,(.34-z)*random()*.08],.022+random()*.022,.0012,random()*.8);
+    }
+    lips.build(vacuumFoil,g);
   });
+  // Seal texture runs along the seam in world units, so every section shows the same crimp pitch.
+  function sealStrip(pos,size,along,parent) {
+    const geometry = new THREE.BoxGeometry(...size), { position, uv } = geometry.attributes, p = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position,i);
+      const u = p.getComponent(along);
+      uv.setXY(i,(pos[along]+u)/.16,(p.x+p.y+p.z-u)/.16+.5);
+    }
+    return mesh(geometry,heatSealFoil,pos,parent);
+  }
   // Crimp impressions follow each intact section of the heat seal.
   const foilCrimps = Array.from({ length:18 }, (_,i) => ({
     x:-1.04+i*.122+(rand()-.5)*.016, width:.011+rand()*.006
   }));
   for(const x of [-1.08,1.08]){
-    for(const z of [-.84,.87])box([x,1.36,z],[.03,1.76,.025],heatSealFoil,layers.foil);
+    for(const z of [-.84,.87])sealStrip([x,1.36,z],[.03,1.76,.025],1,layers.foil);
   }
   function crimpedSeal(x,y,width,parent) {
-    box([x,y-.001,.80],[width,.050,.045],heatSealFoil,parent);
+    sealStrip([x,y-.001,.80],[width,.050,.045],0,parent);
     for(const crimp of foilCrimps){
       if(Math.abs(crimp.x-x)+crimp.width/2<width/2){
-        box([crimp.x,y+.024,.807],[crimp.width,.004,.029],heatSealFoil,parent);
+        sealStrip([crimp.x,y+.024,.807],[crimp.width,.004,.029],0,parent);
       }
     }
+    // The trimmed laminate edge stands above the crimp and waves slightly.
+    still(drape(parent,heatSealFoil,spaced(x-width/2,x+width/2,Math.max(4,Math.round(width/(mobile ? .08 : .04)))),[0,1],(a,b,out) => {
+      out.set(a,y+.018+b*.021,.8235+b*(.0035*Math.sin(a*37)+.002*Math.sin(a*83+1)));
+    },{ uv:(a,b)=>[a/.16,b*.15] }));
   }
+  const sealGap = new THREE.MeshStandardMaterial({ color:'#161b20', roughness:.9 });
   variant('D04','foil',(g,d)=>{
     if(!d)crimpedSeal(0,2.27,2.17,g);
     else{
       crimpedSeal(-.3,2.27,1.56,g);
       crimpedSeal(.98,2.29,.26,g);
-      const flap=box([.70,2.27,.80],[.34,.018,.16],vacuumFoil,g);
-      flap.rotation.x=.6;
+      // Two separated lips over the existing open length, pinned where the seal still holds.
+      box([.665,2.262,.788],[.35,.006,.030],sealGap,g);
+      for(const way of [1,-1])still(drape(g,vacuumFoil,spaced(.48,.85,mobile ? 8 : 14),spaced(0,1,mobile ? 4 : 7),(x,b,out) => {
+        const open = Math.sin(clamp((x-.48)/.37,0,1)*Math.PI), run = Math.abs(b);
+        out.set(x,2.268+way*open*(.008+.036*run**1.5)+.004*Math.sin(x*61+b*5)*run*open,.775+b*(.085-.014*open));
+      },{ uv:(x,b)=>[(x+1.08)/2.16,.5+way*b*.08] }));
     }
   });
   // One film wraps the block as a continuous helix. Texture U follows the wrapped perimeter, so
   // band overlaps and tension creases run around the corners without a break.
   const filmMaps = createStretchFilmSet({ mobile });
   for (const map of Object.values(filmMaps)) map.anisotropy = Math.min(mobile ? 2 : 8,renderer.capabilities.getMaxAnisotropy());
-  const stretchFilm = new ClearPlasticMaterial({
+  const stretchFilm = new FilmMaterial({
     ...filmMaps, color:'#e3eff3', transparent:true, depthWrite:false, side:THREE.DoubleSide,
     roughness:.21, metalness:0, ior:1.5, specularIntensity:1, envMapIntensity:1.2,
     normalScale:new THREE.Vector2(1.15,1.15), clearcoat:.6, clearcoatRoughness:.07,
     clearcoatNormalMap:filmMaps.normalMap, clearcoatNormalScale:new THREE.Vector2(.45,.45)
   });
   stretchFilm.forceSinglePass = true;
-  const whitenedFilm = new ClearPlasticMaterial({
+  const whitenedFilm = new FilmMaterial({
     color:'#f1f7f8', transparent:true, opacity:.40, depthWrite:false, side:THREE.DoubleSide,
     roughness:.30, clearcoat:.5, clearcoatRoughness:.14, envMapIntensity:1.1
   });
@@ -955,7 +1201,8 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
     return filmGeometry(positions,normals,uvs,index);
   }
   const filmStations = filmPath.stations(4,mobile ? 3 : 5), leftEnd = filmSide.start+filmSide.length;
-  const wallRows = [[filmBase,0],[filmTop-filmEdge,0]];
+  // Extra rows let the wall ripple while it is stretched and released.
+  const wallRows = spaced(filmBase,filmTop-filmEdge,mobile ? 10 : 20).map(y => [y,0]);
   const edgeRows = [0,.25,.5,.75,1].map(part => {
     const turn = part*Math.PI/2;
     return [filmTop-filmEdge+filmEdge*Math.sin(turn),turn];
@@ -1047,10 +1294,41 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   const water=new THREE.MeshStandardMaterial({color:'#dcecf6',transparent:true,opacity:.62,metalness:.08,roughness:.09,envMapIntensity:1.15,depthWrite:false});
   variant('D08','foil',(g,d)=>{if(d){ball([.64,1.63,.87],.019,water,g);for(let i=0;i<24;i++)ball([.41+rand()*.48,1.30+rand()*.55,.864],.006+rand()*.012,water,g);}});
   // Desiccant packs hang inside the barrier, never as nested containers.
-  const desiccant=new THREE.MeshStandardMaterial({color:'#e0d6b9',roughness:1});
-  for(const x of [-.8,.8]){box([x,1.78,-.69],[.13,.21,.045],desiccant,layers.moisture);path([[x,1.9,-.69],[x,2.04,-.64]],.003,steel,layers.moisture);}
+  const pouchCloth = pbrMaterial(createPouchPBRSet({ mobile }), 0, .6, .9);
+  const pouchLint = new THREE.MeshStandardMaterial({ color:'#efebdf', roughness:.95, side:THREE.DoubleSide });
+  const granule = new THREE.MeshStandardMaterial({ color:'#d9c795', roughness:.34 });
+  // Filled pouch inside a flat sealed border. Slump lets a burst pouch sag toward its lower edge.
+  function pouch(pos,[w,h,thick],parent,slump=0) {
+    const cells = mobile ? 8 : 14, geometry = new THREE.BoxGeometry(w,h,thick,cells,cells,1), a = geometry.attributes.position;
+    const fill = value => 1-Math.min(1,Math.abs(value)/.81)**2.6;
+    for (let i = 0; i < a.count; i++) {
+      const x = a.getX(i), y = a.getY(i), v = 2*y/h;
+      const swell = fill(2*x/w)*fill(v)*(1-slump*v)*(1+.09*Math.sin(x*95+y*60)+.06*Math.sin(y*140-x*50));
+      a.setZ(i,Math.sign(a.getZ(i))*(.0016+thick/2*Math.max(0,swell)));
+    }
+    geometry.computeVertexNormals();
+    return mesh(geometry,pouchCloth,pos,parent);
+  }
+  const pouchPrint = labelTexture('dry','#e9e6da','#3c5666');
+  for(const x of [-.8,.8]){
+    pouch([x,1.78,-.69],[.13,.21,.045],layers.moisture);
+    decal(pouchPrint,[x,1.78,-.660],[.078,.055],layers.moisture,'z',.9);
+    path([[x,1.885,-.69],[x,2.04,-.64]],.003,steel,layers.moisture);
+  }
   variant('E02','moisture',(g,d)=>{
-    const pack=box([-.61,.62,.78],[.22,.13,.035],desiccant,g);if(d){pack.rotation.z=.22;box([-.61,.62,.802],[.12,.012,.002],graphite,g);const geo=new THREE.SphereGeometry(.009,7,5);const beads=new THREE.InstancedMesh(geo,desiccant,44);const m=new THREE.Matrix4();for(let i=0;i<44;i++){m.makeTranslation(-.61+(rand()-.5)*.52,.507+rand()*.013,.50+rand()*.26);beads.setMatrixAt(i,m);}g.add(beads);}else decal(labelTexture('dry'),[-.61,.62,.802],[.18,.10],g);
+    if(!d){pouch([-.61,.62,.78],[.22,.13,.035],g);decal(pouchPrint,[-.61,.62,.803],[.145,.075],g,'z',.94);return;}
+    pouch([-.61,.62,.78],[.22,.13,.030],g,.45).rotation.z=.22;
+    // The existing split keeps its place and length. Loose fibres line both lips.
+    box([-.61,.62,.802],[.12,.012,.002],graphite,g);
+    const lint = shardSet(), random = seededRandom(1471);
+    for(let i=0;i<26;i++){
+      const way=i%2?1:-1;
+      lint.add([-.668+random()*.116,.62+way*.006,.8005],[(random()-.5)*.016,-way*(.002+random()*.005),.003+random()*.008],.004+random()*.007,.0008);
+    }
+    lint.build(pouchLint,g);
+    const beads=new THREE.InstancedMesh(new THREE.SphereGeometry(.009,7,5),granule,44),m=new THREE.Matrix4();
+    for(let i=0;i<44;i++){m.makeTranslation(-.61+(rand()-.5)*.52,.507+rand()*.013,.50+rand()*.26);beads.setMatrixAt(i,m);}
+    g.add(beads);
   });
   const hicMaterials=[];
   variant('E04','moisture',(g,d)=>{detail(box([.30,1.48,.755],[.28,.21,.013],painted,g));decal(labelTexture('hic'),[.30,1.48,.764],[.27,.20],g);for(let i=0;i<6;i++){const mat=new THREE.MeshStandardMaterial({color:d&&i<4?'#d897af':'#6589c8',roughness:.9});const spot=cyl([.23+(i%3)*.069,1.49-Math.floor(i/3)*.065,.772],.020,.008,mat,g,'z');if(d)hicMaterials.push(spot);}});
@@ -1059,9 +1337,10 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   for(const x of [-.98,.98])box([x,2.10,.1],[.045,.06,.75],rubber,layers.inner);
   variant('F04','inner',(g,d)=>{detail(cyl([.96,1.57,-.25],.042,.16,steel,g,'x'));detail(cyl([1.045,1.57,-.25],.03,.006,rubber,g,'x'));if(!d)cyl([1.05,1.57,-.25],.05,.045,red,g,'x');else cyl([.94,.535,-.32],.05,.045,red,g,'z');});
   variant('F06','inner',(g,d)=>{if(!d)box([-.45,1.88,-.18],[.4,.055,.07],yellow,g);else{box([-.59,1.88,-.18],[.14,.055,.07],yellow,g);const m=box([-.32,1.875,-.18],[.15,.055,.07],yellow,g);m.rotation.z=-.13;}for(const x of [-.64,-.25]){box([x,1.79,-.18],[.035,.2,.07],yellow,g);cyl([x,1.90,-.18],.024,.03,darkSteel,g);}g.traverse(o=>{if(o.isMesh)o.userData.focusDetail=true;});});
-  const rustTex=canvasTexture('rust',c=>{for(let i=0;i<500;i++){c.fillStyle=['#93522d99','#783a1daa','#d67e3699'][i%3];c.beginPath();c.arc(rand()*512,rand()*512,rand()*15,0,7);c.fill();}});
-  variant('G04','equipment',(g,d)=>{chamferedBox([-.65,.69,.735],[.36,.24,.015],.003,machinedMetal,g);if(d)decal(rustTex,[-.65,.69,.746],[.35,.23],g);});
-  variant('G05','equipment',(g,d)=>{chamferedBox([.76,1.16,.73],[.17,.09,.05],.005,graphiteCoat,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,machinedMetal,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});for(let i=0;i<20;i++)detail(ball([.70+rand()*.13,1.13+rand()*.06,.78],.004+rand()*.007,i%3?corrosion:machinedMetal,g));}});
+  variant('G04','equipment',(g,d)=>{chamferedBox([-.65,.69,.735],[.36,.24,.015],.003,machinedMetal,g);if(d)surfaceMark(createRustSet({mobile}),[-.65,.69,.746],[.35,.23],g,'z',.8);});
+  variant('G05','equipment',(g,d)=>{chamferedBox([.76,1.16,.73],[.17,.09,.05],.005,graphiteCoat,g);for(let i=0;i<6;i++)cyl([.70+i*.024,1.16,.76],.006,.035,machinedMetal,g,'z');if(d){const corrosion=new THREE.MeshStandardMaterial({color:'#77a399',roughness:1});const salts=new THREE.MeshStandardMaterial({color:'#c3d0c6',roughness:1});
+    // Uneven crusts gather at the terminals. Count and extent match the previous deposit.
+    for(let i=0;i<20;i++){const r=.004+rand()*.007,crust=detail(ball([.70+rand()*.13,1.13+rand()*.06,.779],r,i%3?corrosion:salts,g));crust.scale.set(r*(.8+rand()*.7),r*(.6+rand()*.6),r*(.4+rand()*.4));crust.rotation.z=rand()*3;}}});
   // Accessory carton and a strapped document pouch on the same skid.
   box([1.22,.68,-.45],[.35,.48,.65],wood,layers.accessory);box([1.22,.93,-.45],[.36,.025,.66],freshWood,layers.accessory);box([1.22,.68,-.11],[.035,.49,.01],darkSteel,layers.accessory);
   decal(labelTexture('accessories'),[1.22,.73,-.103],[.29,.22],layers.accessory);
@@ -1082,15 +1361,166 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function mergeStatic(group){
     const buckets=new Map();
     for(const o of [...group.children]){if(o.isGroup){mergeStatic(o);continue;}if(!o.isMesh||o.isInstancedMesh||o.userData.redrape||Array.isArray(o.material))continue;const key=o.material.uuid+(o.userData.damageEnvelope?'Envelope':'')+(o.userData.focusDetail?'Detail':'');const b=buckets.get(key)||[];b.push(o);buckets.set(key,b);}
-    for(const objects of buckets.values()){if(objects.length<2)continue;const arrays={position:[],normal:[],uv:[]};
-      for(const o of objects){o.updateMatrix();let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);for(const attr of ['position','normal','uv']){const a=geo.getAttribute(attr);if(a)arrays[attr].push(a.array);}geo.dispose();}
+    for(const objects of buckets.values()){if(objects.length<2)continue;const arrays={position:[],normal:[],uv:[],color:[]};
+      for(const o of objects){o.updateMatrix();let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrix);for(const attr of Object.keys(arrays)){const a=geo.getAttribute(attr);if(a)arrays[attr].push(a.array);}geo.dispose();}
       const geometry=new THREE.BufferGeometry();for(const [attr,chunks] of Object.entries(arrays)){if(!chunks.length)continue;const data=new Float32Array(chunks.reduce((n,a)=>n+a.length,0));let offset=0;for(const a of chunks){data.set(a,offset);offset+=a.length;}geometry.setAttribute(attr,new THREE.BufferAttribute(data,attr==='uv'?2:3));}
       geometry.computeBoundingSphere();const combined=new THREE.Mesh(geometry,objects[0].material);combined.userData={...objects[0].userData};combined.castShadow=objects.some(o=>o.castShadow);combined.receiveShadow=!mobile;objects.forEach(o=>group.remove(o));group.add(combined);
     }
   }
   Object.values(layers).forEach(mergeStatic);
+  // The bent cloth needs its own depth pass, and its vertices may leave the resting bounds.
+  const clothDepth=new ClothDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+  layers.tarp.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.customDepthMaterial=clothDepth;}});
+  layers.outerPE.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
+
+  // Unpacking. Each layer has one pose function of r, where 0 is packed and 1 is out of the scene.
+  // The same functions run backwards when a layer returns, and any value can be interrupted.
+  const hoist=mobile?5.4:3.9, phase=(r,from,to)=>clamp((r-from)/(to-from),0,1);
+  const heave=t=>t*t*t*(t*(t*6-15)+10), pull=t=>t*t*(2-t), wave=t=>Math.sin(clamp(t,0,1)*Math.PI);
+  const settle=t=>1-Math.exp(-5*t)*Math.cos(9*t);
+  // A released wall accelerates as it tips, then rocks once on the floor.
+  const topple=t=>t<.7?(t/.7)**2.4:1-.05*Math.abs(Math.sin((t-.7)/.3*Math.PI*2))*Math.exp(-5*(t-.7)/.3);
+  const film={stretch:0,wrinkle:0}, film2={stretch:0,wrinkle:0}, crackle={outerPE:0,cushioning:0,foil:0,response:0};
+  function applySheets(){
+    filmMotion.filmStretch.value=film.stretch+film2.stretch;
+    filmMotion.filmWrinkle.value=film.wrinkle+film2.wrinkle;
+    foilMotion.foilCrinkle.value=crackle.outerPE+crackle.cushioning+crackle.foil+crackle.response;
+  }
+  // Small loose parts are picked up toward the viewer and shrink about their own centre.
+  function gather(group,centre,r,rise){
+    const size=Math.max(.001,1-smooth(r,.45,1));
+    group.scale.setScalar(size);
+    group.position.set(centre[0]*(1-size),centre[1]*(1-size)+rise*heave(r),centre[2]*(1-size));
+  }
+  const walls=['front','right','left','back'];
+  const unpack={
+    tarp(r){
+      const g=layers.tarp;
+      if(r<=0){clothMotion.clothLine.value=100;clothMotion.clothWave.value=0;clothMotion.clothFloor.value=-100;g.position.set(0,0,0);return;}
+      const slide=phase(r,.42,1);
+      clothMotion.clothLine.value=mix(tarpClosed.visible?1.32:-.18,-1.9,heave(phase(r,0,.72)));
+      clothMotion.clothWave.value=.045*wave(r);
+      g.position.set(0,.24*wave(r*1.9)-2.75*slide*slide,-1.6*heave(slide));
+      // The sheet gathers on the floor first and is cleared only at the very end.
+      clothMotion.clothFloor.value=mix(0,-.6,phase(r,.9,1))-g.position.y;
+    },
+    straps(r){
+      const g=layers.straps,spring=r>0?settle(phase(r,0,.4)):0;
+      g.scale.set(1+.05*spring,1,1+.05*spring);
+      g.position.set(0,hoist*pull(phase(r,.18,1)),0);g.rotation.z=.05*wave(r);
+    },
+    crate(r){
+      const lift=heave(phase(r,0,.66)),sway=wave(phase(r,0,.8));
+      for(const [name,panel] of Object.entries(cratePanels)){
+        panel.position.copy(panel.userData.home);panel.rotation.set(0,0,0);
+        if(r<=0)continue;
+        if(name==='top'){
+          // The front edge breaks free first. The heavy lid then swings level while it rises.
+          panel.position.y+=(hoist-.4)*lift+.05*sway;panel.position.z-=lift*.8;
+          panel.rotation.x=-.17*sway*(1-.55*lift);panel.rotation.z=.03*sway*Math.sin(r*11);
+          continue;
+        }
+        const i=walls.indexOf(name),turn=Math.PI/2*topple(phase(r,.2+i*.05,.76+i*.045)),sink=phase(r,.92,1);
+        const out=panel.userData.home,reach=.32*turn/(Math.PI/2);
+        panel.position.x+=Math.sign(out.x)*reach;panel.position.z+=Math.sign(out.z)*reach;
+        // Outer battens rest on the floor once the wall lies flat, then the wall is cleared away.
+        panel.position.y+=.115*Math.sin(turn)-.6*sink*sink;
+        if(name==='front')panel.rotation.x=turn;else if(name==='back')panel.rotation.x=-turn;
+        else panel.rotation.z=name==='left'?turn:-turn;
+      }
+    },
+    monitors(r){gather(layers.monitors,[1.12,.65,.75],r,.7);},
+    bracing(r){
+      const g=layers.bracing;
+      g.position.set(r>0?.012*Math.sin(r*46)*(1-r)**3:0,hoist*pull(r),0);g.rotation.z=.022*wave(r);
+    },
+    cushioning(r){
+      // Foam springs outward when the load comes off, then follows the frame upward.
+      const g=layers.cushioning,release=r>0?settle(phase(r,0,.5)):0;
+      g.scale.set(1+.10*release,1,1+.10*release);g.position.set(0,hoist*pull(phase(r,.3,1)),0);
+      crackle.cushioning=.5*wave(r);applySheets();
+    },
+    outerPE(r){
+      const g=layers.outerPE,load=phase(r,0,.3),free=phase(r,.3,1),rise=pull(free);
+      film.stretch=r<=0||r>=1?0:r<.3?load*(2-load):Math.exp(-6*free)*Math.cos(15*free);
+      film.wrinkle=Math.abs(film.stretch)*.8+.55*wave(r);
+      filmMotion.filmPull.value=rise;filmMotion.filmLag.value=hoist*rise*(1-rise)*.85;
+      filmMotion.filmFade.value=1-smooth(r,.62,.98);
+      g.position.set(0,hoist*rise,0);g.rotation.y=.05*wave(r);
+      crackle.outerPE=.45*wave(r);applySheets();
+    },
+    foil(r){
+      const g=layers.foil;
+      crackle.foil=r>0&&r<1?1.1*wave(r)*(.75+.25*Math.sin(r*26)):0;applySheets();
+      const breath=1+.018*wave(r);
+      g.scale.set(breath,1,breath);g.position.set(0,hoist*pull(phase(r,.16,1)),0);g.rotation.z=-.025*wave(r);
+    },
+    moisture(r){gather(layers.moisture,[0,1.35,.2],r,.55);},
+    inner(r){const g=layers.inner;g.position.set(0,hoist*pull(r),0);g.rotation.z=.018*wave(r);}
+  };
+  // Seconds: [delay, duration]. Outer layers clear the way before the next one starts.
+  const unpackOrder=[
+    {tarp:[0,1.3],straps:[.45,.7],crate:[.55,1.6]},{monitors:[0,.7]},{bracing:[0,1.05],cushioning:[.22,1.0]},
+    {outerPE:[0,1.25],foil:[.4,1.1]},{moisture:[0,.75]},{inner:[0,1]}
+  ];
+  const setRemoval=(name,r)=>unpack[name]?.(clamp(r,0,1));
+
+  // Short elastic answers when a condition is compared or the tine reaches a layer.
+  const responseOf={D01:'film',D02:'foil',D04:'foil',C08:'foam'};
+  function setResponse(kind,value){
+    film2.stretch=kind==='film'?.42*value:0;film2.wrinkle=kind==='film'?.75*Math.abs(value):0;
+    crackle.response=kind==='foil'?.9*value:0;
+    if(layers.cushioning.position.y===0)layers.cushioning.scale.x=kind==='foam'?1-.035*value:1;
+    applySheets();
+  }
+  // The load rocks about the far edge of the skid, so the skid never dips below the floor.
+  function lean(angle,shove){
+    root.rotation.z=-angle;
+    root.position.set(Math.sign(angle)*1.3*(1-Math.cos(angle))+shove,1.3*Math.abs(Math.sin(angle)),0);
+  }
+  // Light debris for the moment of contact only. It leaves nothing behind for the inspection.
+  const chipLimit=36,chipSeed=seededRandom(1481),chips=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1),new THREE.MeshStandardMaterial({color:'#c9a877',roughness:.95}),chipLimit);
+  const chipPath=Array.from({length:chipLimit},()=>({x:-.5-chipSeed()*1.5,y:.3+chipSeed()*1.7,z:(chipSeed()-.5)*1.7,size:.006+chipSeed()*.013,spin:4+chipSeed()*14}));
+  chips.frustumCulled=false;chips.visible=false;scene.add(chips);
+  let chipCount=chipLimit;
+  const chipPose=new THREE.Object3D();
+  function setChips(seconds,from){
+    chips.visible=seconds>0&&seconds<1.25&&chipCount>0;
+    if(!chips.visible)return;
+    chips.count=chipCount;
+    const fade=1-smooth(seconds,.85,1.25);
+    chipPath.forEach((chip,i)=>{
+      chipPose.position.set(from[0]+chip.x*seconds,Math.max(.0,from[1]+chip.y*seconds-4.9*seconds*seconds),from[2]+chip.z*seconds);
+      chipPose.rotation.set(chip.spin*seconds,chip.spin*.6*seconds,0);chipPose.scale.set(chip.size*2.4*fade,chip.size*.6*fade,chip.size*fade);
+      chipPose.updateMatrix();chips.setMatrixAt(i,chipPose.matrix);
+    });
+    chips.instanceMatrix.needsUpdate=true;
+  }
+  // One entry per script step: rocking angle, slide, sheet that answers and colour of the debris.
+  const impacts=[null,
+    {angle:.020,shove:.018,chips:'#c9a877',from:[-1.47,1.12,.34]},{angle:.009,shove:.008,kind:'foam',chips:'#cfb0b5',from:[-1.29,1.12,.34]},
+    {angle:.004,shove:.004,kind:'film'},{angle:.005,shove:.005,kind:'foil'},{angle:.026,shove:.024,kind:'foil'}];
+  function setImpact(step,seconds){
+    const hit=impacts[step];
+    if(!hit||seconds===null||seconds>1.6){lean(0,0);setResponse(null,0);setChips(0);return;}
+    const decay=Math.exp(-3.4*seconds)*(1-smooth(seconds,1.2,1.6));
+    lean(hit.angle*1.5*decay*Math.sin(8.5*seconds),hit.shove*decay*Math.sin(5*seconds));
+    setResponse(hit.kind,decay*Math.cos(17*seconds));
+    if(hit.chips){chips.material.color.set(hit.chips);setChips(seconds,hit.from);}
+  }
+
+  // Quality changes shadow resolution, hall trim and debris count. Damage, light and motion are untouched.
+  function setQuality({shadowMapSize,detail:trim,particles}){
+    if(key.shadow.mapSize.x!==shadowMapSize){
+      key.shadow.mapSize.set(shadowMapSize,shadowMapSize);
+      key.shadow.map?.dispose();key.shadow.map=null;
+    }
+    bay.detail.visible=trim;chipCount=Math.min(chipLimit,particles);
+  }
+
   let xray=false,selected=null,focusLayers=[],screenReveal=false;
-  function refreshMaterials(){root.traverse(o=>{if(!o.isMesh)return;let mats=Array.isArray(o.material)?o.material:[o.material];if(!o.userData.originalMaterials)o.userData.originalMaterials=mats.map(m=>m.clone());if(!o.userData.localMaterials){o.material=Array.isArray(o.material)?mats.map(m=>m.clone()):mats[0].clone();o.userData.localMaterials=true;}mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach((m,i)=>{const orig=o.userData.originalMaterials[i];m.transparent=orig.transparent;m.opacity=orig.opacity;m.depthWrite=orig.depthWrite;if(xray&&(!o.userData.damage||o.userData.damageEnvelope)){m.transparent=true;m.opacity=Math.min(.19,orig.opacity);m.depthWrite=false;}if(o.userData.normalScreen&&!screenReveal){m.transparent=true;m.opacity*=.28;m.depthWrite=false;}if(m.emissive){m.emissive.copy(orig.emissive);m.emissiveIntensity=orig.emissiveIntensity;if(focusLayers.includes(o.userData.layerFocus)){m.emissive.set('#ff8a1f');m.emissiveIntensity=.035;}if(selected&&o.userData.damage===selected){m.emissive.set('#ff8a1f');m.emissiveIntensity=.035;}}m.needsUpdate=true;});});}
+  // Only a change of transparency needs another shader program. Everything else is a uniform.
+  function refreshMaterials(){root.traverse(o=>{if(!o.isMesh)return;let mats=Array.isArray(o.material)?o.material:[o.material];if(!o.userData.originalMaterials)o.userData.originalMaterials=mats.map(m=>m.clone());if(!o.userData.localMaterials){o.material=Array.isArray(o.material)?mats.map(m=>m.clone()):mats[0].clone();o.userData.localMaterials=true;}mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach((m,i)=>{const orig=o.userData.originalMaterials[i],wasTransparent=m.transparent;m.transparent=orig.transparent;m.opacity=orig.opacity;m.depthWrite=orig.depthWrite;if(xray&&(!o.userData.damage||o.userData.damageEnvelope)){m.transparent=true;m.opacity=Math.min(.19,orig.opacity);m.depthWrite=false;}if(o.userData.normalScreen&&!screenReveal){m.transparent=true;m.opacity*=.28;m.depthWrite=false;}if(m.emissive){m.emissive.copy(orig.emissive);m.emissiveIntensity=orig.emissiveIntensity;if(focusLayers.includes(o.userData.layerFocus)){m.emissive.set('#ff8a1f');m.emissiveIntensity=.035;}if(selected&&o.userData.damage===selected){m.emissive.set('#ff8a1f');m.emissiveIntensity=.035;}}if(m.transparent!==wasTransparent)m.needsUpdate=true;});});}
   for(const [name,g] of Object.entries(layers))g.traverse(o=>{if(o.isMesh)o.userData.layerFocus=name;});
   function focusDetailBounds(id){
     const bounds=new THREE.Box3(),v=variants[id];if(!v)return bounds;
@@ -1108,7 +1538,9 @@ export function buildWorld(scene, renderer, mobile, hotspots) {
   function setDamage(id,state){const v=variants[id];if(!v)return;v.state=state;v.normal.visible=!state;v.damaged.visible=state;if(id==='A04')layers.tarp.traverse(o=>o.userData.redrape?.());if(id==='C05')layers.equipment.position.x=state?.035:0;if(selected===id)select(id);}
   function setXray(value){xray=value;refreshMaterials();}
   function setHumidity(value){hicMaterials.forEach((m,i)=>m.material.color.set('#6589c8').lerp(new THREE.Color('#d897af'),clamp((value-(i+1)*10+7)/14,0,1)));}
-  function setScenario(step){scenarioGroup.visible=step>=0;tine.position.x=step===0?-2.55:-1.52;}
+  // The tine tip stops just behind the layer named in each step. The last stop touches the dent.
+  const tineStops=[-2.55,-2.08,-1.89,-1.845,-1.79,-1.615];
+  function setScenario(step){scenarioGroup.visible=step>=0;if(step>=0)tine.position.x=tineStops[step];}
   function updateHighlight(){if(selected&&variants[selected]){const v=variants[selected];selectBox.box.setFromObject(v.state?v.damaged:v.normal);}}
-  return {disposeLighting:ibl.dispose,refreshLanguage:()=>localizedTextures.forEach(redraw=>redraw()),root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,updateHighlight};
+  return {disposeLighting:ibl.dispose,refreshLanguage:()=>localizedTextures.forEach(redraw=>redraw()),root,layers,parts,variants,cratePanels,setTarpPose,setStageFocus,focusDetailBounds,setScreenContext,select,setDamage,setXray,setHumidity,setScenario,scenarioGroup,tine,tineStops,updateHighlight,unpackOrder,setRemoval,responseOf,setResponse,setImpact,setQuality};
 }

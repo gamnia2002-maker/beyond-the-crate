@@ -17,9 +17,51 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
 
-## v1.5 Round 1（進行中，待第一輪確認）
+## v1.5 Round 2（變更在工作目錄，尚未提交，待驗證）
 
-分支 `feature/v1.5-immersive-cargo-inspection`，從 `main` 的 `d72cab5` 開出。本輪只處理下列三項，變更尚未提交。
+分支 `feature/v1.5-immersive-cargo-inspection`，以 Round 1 的 `9799d73` 為基礎。沒有新增 Service Worker（保留給 v1.6）、外部資源、CDN 或 GLB。31 個熱點的座標、七層順序、測驗、POD、13 項清單與檢查紀錄的內容均未更動。
+
+### 變更內容
+
+- 材質：緩衝泡棉加入微孔、切割邊與壓縮陰影。乾燥劑包改為不織布外觀，含封邊與印刷標示。鋁箔加入熱封壓紋。
+- 損傷細節：穿刺與斷裂處改為木纖維斷面，水痕、黴斑與鏽蝕改為不規則分布並區分亮面與霧面，設備外殼的凹痕加入擦痕。僅提升既有損傷的呈現，未新增損傷事實、肇因或承保判斷。
+- 拆箱動態：木箱起吊與傾斜、帆布掀摺、PE 膜拉伸與回彈、鋁箔皺褶，均由程序化變形與緩動完成，沒有使用布料引擎。切換途中可反向或中斷。
+- 事故劇本：六個步驟共用同一取景。往下一步時，貨叉接近、接觸、貨物晃動再靜止，該步驟對應的損傷於接觸時出現。開啟減少動態效果時直接顯示結果。
+- 收貨區環境：環氧地坪、安全標線、低對比的遠處廠房、棚燈反射與承載點接觸陰影，沒有任何商標。
+- 手機單手操作：上一層與下一層移至右下角。390 × 844 為 60 × 48 px，375 × 667 為 52 × 44 px。「正常／受損」固定在熱點面板底部，捲動或收合時仍可使用。按鈕旁的誤觸不會轉動模型，觸控旋轉速度降為 0.72。
+- 畫質選單：`自動`／`高畫質`／`流暢`（英文 `Auto`／`High`／`Smooth`），預設為自動，選擇存於 `localStorage` 的 `btc-quality`。
+- 效能：同一個動作觸發的多次重繪合併為一次。`setLang` 在語言未變時直接返回。
+
+### 架構說明
+
+- 變形由 `ClothMaterial`、`FilmMaterial` 與 `FoilMaterial` 的頂點著色器處理，數值來自 `js/realism-utils.js` 的共用 uniform。`refreshMaterials` 會複製材質，因此客製著色器必須寫在材質子類別內。
+- `main.js` 的 `removed` 記錄每層離場程度，0 為原位，1 為離場。`world.setRemoval(name, r)` 設定姿態。層級隱藏後會回到原位姿態，讓熱點錨點維持原座標。
+- `render()` 立即更新狀態與圓點，實際繪圖由 `tick()` 在下一格執行一次。需要立即繪圖時使用 `draw()`。
+- `createInspectionBay` 直接加入場景，不屬於貨物根節點，因此不影響取景計算。
+
+| 畫質 | DPR 上限（手機／桌機） | 陰影貼圖（桌機） | 廠房細節 | 碎屑數量（手機／桌機） |
+| --- | --- | ---: | --- | ---: |
+| 自動 | 1.5／2 | 1024 | 有 | 16／28 |
+| 高畫質 | 2／2.5 | 2048 | 有 | 36 |
+| 流暢 | 1 | 512 | 無 | 0 |
+
+自動模式在影格持續過慢時，只會逐級降低 DPR。各級畫質皆不影響核心變形、主要光線與損傷特徵。手機維持不使用即時陰影，因此陰影貼圖設定只對桌機有作用。`window.__app.setQuality(tier)` 與 `window.__app.qualityState()` 供測試使用。
+
+### 測試調整
+
+- `tests/hotspot-evidence.spec.mjs`：Round 1 版本在 SwiftShader 超過 180 秒上限，原因是每次開啟熱點都同步繪製多格畫面，且每次讀取都需往返瀏覽器。現在於單次頁面呼叫內完成 31 個熱點 × 2 種語言，再逐項比對。清單按鈕的點擊、焦點與狀態檢查維持不變。
+- 新增 `tests/quality.spec.mjs`：畫質預設值、雙語標籤、設定保存，以及「正常／受損」在捲動與收合後仍可使用。
+
+### 驗證狀態
+
+- 本次執行環境未核准 `node` 與 `npm`，`node --check` 與 `npm run test:evidence-data` 皆無法執行。
+- 依本輪指示未執行完整 Playwright。`qa/verify-v11.mjs`、畫面截圖、實機觸控與影格時間也都尚未驗證。
+- 以上變更只經過靜態檢視。取證測試的實際耗時、著色器編譯結果與 375 × 667 的有效 3D 高度，須於合併前確認。
+- `assets/photo-guides/` 的四張圖卡仍為舊版場景。
+
+## v1.5 Round 1（已提交為 `9799d73`）
+
+分支 `feature/v1.5-immersive-cargo-inspection`，從 `main` 的 `d72cab5` 開出。本輪只處理下列三項。
 
 ### 變更內容
 
@@ -88,7 +130,7 @@ Codex gpt-6.2-sol（medium）：第一輪非快取 token 79,067（含快取共 9
 | `style.css` | 場景與面板排版、安全區、換行、觸控範圍及減少動態效果。 |
 | `main.js` | 載入資料，管理層級、運鏡、熱點、透視、事故劇本、面板及 `window.__app`。 |
 | `js/scene.js` | 程序化建立模型、材質、損傷變體及事故路徑。 |
-| `js/realism-utils.js` | v1.4 程序化 PBR 貼圖、導角幾何、工業棚燈 IBL 與接觸陰影。 |
+| `js/realism-utils.js` | 程序化 PBR 貼圖、導角幾何、工業棚燈 IBL、接觸陰影、可變形材質與收貨區環境。 |
 | `js/i18n.js` | 管理語言偏好，以及共用介面、導覽、劇本與畫布標籤的雙語文字。 |
 | `js/evidence.js` | 現場取證清單、檢查狀態、備註、熱點指引、拍攝圖卡及精簡聲明。 |
 | `js/report.js` | 到貨檢查紀錄、POD 分組匯入、列印版面及純文字複製。 |
@@ -180,6 +222,7 @@ v1.1 的 `.gitignore` 曾忽略整個 `qa/`，因此 `verify-v11.mjs` 未納入�
 | `tests/pod-literal.spec.mjs` | POD 兩組範本句與分組標題逐字比對，以及只勾第一組、只勾第二組、兩組都勾的中英文完整輸出。 |
 | `tests/evidence.spec.mjs` | 三組 13 項、四種狀態、雙語切換、確認重設、3D 與測驗隔離。 |
 | `tests/hotspot-evidence.spec.mjs` | 31 個熱點的雙語拍攝角度、保留證物、關聯 ID 及定位。 |
+| `tests/quality.spec.mjs` | 畫質選單的預設值、雙語標籤、保存與各級設定，以及固定的正常與受損切換。 |
 | `tests/report.spec.mjs` | 全部檢查項目、POD 分組、列印及文字順序、免責聲明、複製備援。 |
 | `tests/small-screen.spec.mjs` | 375 × 667 有效 3D 高度、觸控範圍、完整聲明與語言切換。 |
 | `tests/static-safety.spec.mjs`、`tests/evidence-data.test.mjs` | 同源請求、禁止字串及簡體字檢查。 |

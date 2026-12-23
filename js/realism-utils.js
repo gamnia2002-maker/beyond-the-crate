@@ -248,6 +248,104 @@ export class ClearPlasticMaterial extends THREE.MeshPhysicalMaterial {
   }
 }
 
+// Flexible sheets bend in the vertex shader. Every clone of a material shares these uniforms, so one
+// assignment moves the whole sheet. The resting values leave each vertex exactly where it was built.
+export const clothMotion = { clothLine: { value: 100 }, clothWave: { value: 0 }, clothFloor: { value: -100 } };
+export const filmMotion = {
+  filmStretch: { value: 0 }, filmWrinkle: { value: 0 }, filmPull: { value: 0 }, filmLag: { value: 0 }, filmFade: { value: 1 }
+};
+export const foilMotion = { foilCrinkle: { value: 0 } };
+
+function flex(shader, uniforms, head, point, normal = '') {
+  Object.assign(shader.uniforms, uniforms);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\n${head}`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${normal}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${point}`);
+}
+
+// The tarpaulin rolls over a line that travels from the front edge to the rear. Height above the
+// roof turns with the roll, so the hanging skirt swings over instead of shearing.
+const clothHead = `
+  uniform float clothLine;
+  uniform float clothWave;
+  uniform float clothFloor;
+  float clothTurn( float z ) { return clamp( ( z - clothLine ) / 0.17, 0.0, PI ); }
+  vec3 clothPoint( vec3 p ) {
+    float past = max( p.z - clothLine, 0.0 );
+    float turn = clothTurn( p.z );
+    float above = ( p.y - 2.77 ) * ( 1.0 - 0.65 * smoothstep( 1.5, PI, turn ) );
+    vec3 q = p;
+    if ( past > 0.0 ) {
+      q.z = clothLine + sin( turn ) * ( 0.17 - above ) - max( past - PI * 0.17, 0.0 );
+      q.y = 2.77 + 0.17 * ( 1.0 - cos( turn ) ) + above * cos( turn );
+    }
+    q.y += clothWave * ( sin( p.x * 3.1 + p.z * 4.3 + clothLine * 5.0 ) + 0.5 * sin( p.x * 7.7 - p.z * 2.9 - clothLine * 8.0 ) );
+    q.y = max( q.y, clothFloor + 0.05 + 0.025 * sin( p.x * 9.0 + p.z * 7.0 ) );
+    return q;
+  }`;
+const clothBend = 'transformed = clothPoint( position );';
+const clothShade = `
+  float clothCos = cos( clothTurn( position.z ) ), clothSin = sin( clothTurn( position.z ) );
+  objectNormal = vec3(
+    objectNormal.x - clothWave * 3.1 * cos( position.x * 3.1 + position.z * 4.3 + clothLine * 5.0 ),
+    objectNormal.y * clothCos + objectNormal.z * clothSin,
+    objectNormal.z * clothCos - objectNormal.y * clothSin );`;
+
+export class ClothMaterial extends THREE.MeshStandardMaterial {
+  onBeforeCompile(shader) { flex(shader, clothMotion, clothHead, clothBend, clothShade); }
+  customProgramCacheKey() { return 'btc-cloth'; }
+}
+
+// The moving cloth casts the shadow of its bent shape.
+export class ClothDepthMaterial extends THREE.MeshDepthMaterial {
+  onBeforeCompile(shader) { flex(shader, clothMotion, clothHead, clothBend); }
+  customProgramCacheKey() { return 'btc-cloth-depth'; }
+}
+
+// Stretch film: the upper edge leads, the lower edge trails and then snaps back.
+export class FilmMaterial extends ClearPlasticMaterial {
+  onBeforeCompile(shader) {
+    super.onBeforeCompile(shader);
+    flex(shader, filmMotion, `
+      uniform float filmStretch;
+      uniform float filmWrinkle;
+      uniform float filmPull;
+      uniform float filmLag;`, `
+      float filmHeight = clamp( ( position.y - 0.49 ) / 1.82, 0.0, 1.0 );
+      float filmRipple = filmWrinkle * ( sin( position.y * 34.0 + position.x * 11.0 - position.z * 9.0 )
+        + 0.6 * sin( position.y * 61.0 - ( position.x + position.z ) * 17.0 ) );
+      transformed.xz += position.xz / max( length( position.xz ), 0.001 ) * filmRipple * 0.008;
+      transformed.xz *= 1.0 - 0.022 * filmPull;
+      transformed.y += filmStretch * 0.11 * filmHeight - filmLag * ( 1.0 - filmHeight );
+      // Only the loose flap reaches beyond the wrapped wall, so it answers the pull on its own.
+      float filmFlap = smoothstep( 1.13, 1.235, - position.x );
+      transformed.x -= filmFlap * filmStretch * 0.05;
+      transformed.z -= filmFlap * filmStretch * 0.03;`, `
+      objectNormal.y -= filmWrinkle * 0.27 * ( cos( position.y * 34.0 + position.x * 11.0 - position.z * 9.0 )
+        + 1.07 * cos( position.y * 61.0 - ( position.x + position.z ) * 17.0 ) );`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float filmFade;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= filmFade;');
+  }
+  customProgramCacheKey() { return 'btc-film'; }
+}
+
+// Laminated foil keeps its panels and only crackles locally when a neighbouring layer moves.
+export class FoilMaterial extends THREE.MeshStandardMaterial {
+  onBeforeCompile(shader) {
+    flex(shader, foilMotion, 'uniform float foilCrinkle;', `
+      transformed += normal * foilCrinkle * 0.011 * (
+        sin( position.y * 17.0 + position.x * 13.0 ) * sin( position.z * 19.0 - position.y * 11.0 + position.x * 7.0 )
+        + 0.5 * sin( ( position.x + position.z ) * 31.0 + position.y * 27.0 ) );`, `
+      objectNormal += foilCrinkle * 0.16 * vec3(
+        sin( position.y * 23.0 + position.z * 17.0 ),
+        cos( position.x * 19.0 - position.z * 29.0 ),
+        sin( position.x * 21.0 + position.y * 31.0 ) );`);
+  }
+  customProgramCacheKey() { return 'btc-foil'; }
+}
+
 // Outline of a wrapped block seen from above. Distance runs left to right as seen from outside:
 // front, right, back, left. Shared by the film and the tarpaulin skirt.
 export function roundedRectPath(halfX, halfZ, radius) {
@@ -406,6 +504,237 @@ export function createVacuumFoilPBRSet({ seed = 2917, mobile = false, hero = tru
   }, mobile ? 1.25 : hero ? 2.45 : 1.25);
 }
 
+// Closed-cell foam: a jittered cell lattice with raised membranes and shallow pores.
+export function createFoamPBRSet({ seed = 4703, ...tier } = {}) {
+  return makePBR('foam-cells', { ...tier, seed, hero: false, tile: true }, [214, 189, 193], 240, (random, size) => {
+    const cells = 30, points = Float32Array.from({ length: cells * cells * 3 }, () => random());
+    return (x, y, pixel) => {
+      const a = x / size * cells, b = y / size * cells, i = Math.floor(a), j = Math.floor(b);
+      let first = 9, second = 9, pore = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const k = ((j + dj + cells) % cells * cells + (i + di + cells) % cells) * 3;
+        const distance = Math.hypot(i + di + points[k] - a, j + dj + points[k + 1] - b);
+        if (distance < first) { second = first; first = distance; pore = points[k + 2]; }
+        else if (distance < second) second = distance;
+      }
+      const membrane = 1 - THREE.MathUtils.smoothstep(second - first, 0, .3);
+      const hollow = (1 - membrane) * (.35 + .65 * pore), noise = random() - .5;
+      pixel.height = membrane * .8 - hollow * .75 + noise * .08;
+      pixel.tone = membrane * 9 - hollow * 25 + noise * 6;
+      pixel.roughness = THREE.MathUtils.clamp(.93 + hollow * .06 - membrane * .05 + noise * .03, .84, .99);
+    };
+  }, tier.mobile ? 1.1 : 1.9);
+}
+
+// Freshly torn timber: long separated fibres with dark gaps between the bundles. U follows the grain.
+export function createSplitWoodPBRSet({ seed = 6871, ...tier } = {}) {
+  return makePBR('split-wood', { ...tier, seed, hero: false }, [208, 176, 129], 236, (random, size) => {
+    const rows = 190, fibres = Float32Array.from({ length: rows + 2 }, () => random());
+    const drift = Float32Array.from({ length: rows + 2 }, () => random() * 6.28);
+    return (x, y, pixel) => {
+      const u = x / size, line = Math.max(0, y / size + .012 * Math.sin(u * 7) + .004 * Math.sin(u * 23)) * rows;
+      const i = Math.min(rows, Math.floor(line)), across = Math.abs(line - i - .5) * 2;
+      const strand = fibres[i], lifted = .5 + .5 * Math.sin(u * 19 + drift[i]);
+      const gap = across ** 4 * (strand > .62 ? 1 : .35), noise = random() - .5;
+      pixel.height = (1 - across * across) * .7 + strand * lifted * .9 - gap * 1.2 + noise * .12;
+      pixel.tone = (strand - .5) * 40 + lifted * 12 - gap * 62 + noise * 12;
+      pixel.roughness = THREE.MathUtils.clamp(.95 - lifted * .06 + noise * .03, .85, .99);
+    };
+  }, tier.mobile ? .9 : 1.5);
+}
+
+// Crimped heat seal. Ridges cross the seam and a faint buckle keeps the reflections uneven.
+export function createHeatSealPBRSet({ seed = 7793, ...tier } = {}) {
+  return makePBR('heat-seal', { ...tier, seed, hero: false, tile: true }, [211, 219, 227], 92, (random, size) => {
+    const turn = Math.PI * 2, ridges = 15;
+    const press = Float32Array.from({ length: ridges }, () => .72 + random() * .28);
+    return (x, y, pixel) => {
+      const u = x / size, v = y / size, ridge = (.5 + .5 * Math.cos(u * ridges * turn)) ** 1.6 * press[Math.round(u * ridges) % ridges];
+      const buckle = Math.sin(turn * (2 * u + v)) * .5 + Math.sin(turn * (5 * u - 2 * v) + 1.4) * .32 + Math.sin(turn * (3 * u + 4 * v)) * .2;
+      const noise = random() - .5;
+      pixel.height = ridge * 2.1 + buckle * .9 + noise * .06;
+      pixel.tone = (ridge - .5) * 24 + buckle * 10 + noise * 4;
+      pixel.roughness = THREE.MathUtils.clamp(.37 - ridge * .13 + buckle * .07 + noise * .03, .2, .56);
+    };
+  }, tier.mobile ? .7 : 1.2);
+}
+
+// Spun-bonded pouch: a random fibre mat inside a flat heat-sealed border.
+export function createPouchPBRSet({ seed = 3319, ...tier } = {}) {
+  return makePBR('desiccant-pouch', { ...tier, seed, hero: false }, [232, 229, 219], 232, (random, size) => {
+    const mat = new Float32Array(size * size), turn = Math.PI * 2;
+    for (let i = 0; i < 1300; i++) {
+      let x = random() * size, y = random() * size, angle = random() * turn;
+      const bend = (random() - .5) * .05, weight = .25 + random() * .5, steps = size * (.08 + random() * .22);
+      for (let step = 0; step < steps; step++) {
+        x += Math.cos(angle); y += Math.sin(angle); angle += bend;
+        if (x < 0 || y < 0 || x >= size || y >= size) break;
+        const k = Math.floor(y) * size + Math.floor(x);
+        mat[k] = Math.min(1.6, mat[k] + weight);
+      }
+    }
+    return (x, y, pixel) => {
+      const u = x / size, v = y / size, margin = Math.min(u, 1 - u, v, 1 - v), fibre = mat[y * size + x];
+      const seal = 1 - THREE.MathUtils.smoothstep(margin, .085, .105), noise = random() - .5;
+      const knurl = Math.sin((u + v) * turn * 34) * Math.sin((u - v) * turn * 34);
+      const crease = Math.exp(-(((margin - .1) / .011) ** 2));
+      pixel.height = (1 - seal) * fibre * .6 + seal * (knurl * .32 - .5) - crease * .9 + noise * .06;
+      pixel.tone = (1 - seal) * (fibre * 13 - 9) + seal * (knurl * 7 + 2) - crease * 24 + noise * 5;
+      pixel.roughness = THREE.MathUtils.clamp(.94 - seal * .22 - fibre * .04 + noise * .03, .62, .98);
+    };
+  }, tier.mobile ? .8 : 1.35);
+}
+
+// Self-levelling epoxy: slow gloss variation, fine flake and a few traffic scuffs.
+export function createEpoxyPBRSet({ seed = 5051, ...tier } = {}) {
+  return makePBR('epoxy-floor', { ...tier, seed, tile: true }, [42, 51, 58], 112, (random, size) => {
+    const turn = Math.PI * 2, scuffs = new Float32Array(size * size);
+    for (let i = 0; i < 46; i++) {
+      let x = random() * size, y = random() * size, angle = random() * turn;
+      const bend = (random() - .5) * .012, weight = .15 + random() * .55, steps = size * (.04 + random() * .22);
+      for (let step = 0; step < steps; step++) {
+        x = (x + Math.cos(angle) + size) % size; y = (y + Math.sin(angle) + size) % size; angle += bend;
+        const k = Math.min(size - 1, Math.floor(y)) * size + Math.min(size - 1, Math.floor(x));
+        scuffs[k] = Math.max(scuffs[k], weight * Math.sin(step / steps * Math.PI));
+      }
+    }
+    return (x, y, pixel) => {
+      const u = x / size, v = y / size, noise = random(), scuff = scuffs[y * size + x];
+      const cloud = Math.sin(turn * (2 * u + v)) * Math.sin(turn * (u - 2 * v) + .8) * .6
+        + Math.sin(turn * (3 * u + 4 * v) + 2.1) * .25 + Math.sin(turn * (7 * u - 5 * v)) * .15;
+      const peel = Math.sin(turn * (19 * u + 7 * v)) * Math.sin(turn * (23 * v - 5 * u));
+      const flake = noise > .985 ? 1 : 0;
+      pixel.height = peel * .22 + cloud * .2;
+      pixel.tone = cloud * 3 + (noise - .5) * 3 + flake * 9 + scuff * 6;
+      pixel.roughness = THREE.MathUtils.clamp(.40 + cloud * .09 + scuff * .30 + (noise - .5) * .04, .28, .8);
+    };
+  }, .5);
+}
+
+function valueNoise(random, grid) {
+  const row = grid + 1, lattice = Float32Array.from({ length: row * row }, () => random());
+  return (u, v) => {
+    const x = THREE.MathUtils.clamp(u, 0, .9999) * grid, y = THREE.MathUtils.clamp(v, 0, .9999) * grid;
+    const i = Math.floor(x), j = Math.floor(y), k = j * row + i;
+    const a = (x - i) ** 2 * (3 - 2 * (x - i)), b = (y - j) ** 2 * (3 - 2 * (y - j));
+    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(lattice[k], lattice[k + 1], a),
+      THREE.MathUtils.lerp(lattice[k + row], lattice[k + row + 1], a), b);
+  };
+}
+function layeredNoise(random, ...grids) {
+  const octaves = grids.map(grid => valueNoise(random, grid));
+  return (u, v) => {
+    let sum = 0, weight = 1, total = 0;
+    for (const octave of octaves) { sum += octave(u, v) * weight; total += weight; weight *= .52; }
+    return sum / total;
+  };
+}
+
+// Surface marks carry their own coverage and roughness, so damp, dry and corroded areas shine differently.
+function makeMarkSet(key, { mobile = false, seed, width = 512, height = 512 }, sample) {
+  const w = mobile ? width / 2 : width, h = mobile ? height / 2 : height, cacheKey = ['mark', key, w, h, seed].join(':');
+  if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+  const canvases = [makeCanvas(w, h), makeCanvas(w, h)], contexts = canvases.map(canvas => canvas.getContext('2d'));
+  const images = contexts.map(ctx => ctx?.createImageData?.(w, h));
+  if (images.every(img => img && img.data)) {
+    const [color, roughness] = images.map(img => img.data), mark = sample(seededRandom(seed));
+    const pixel = { r: 0, g: 0, b: 0, a: 0, roughness: 1 };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4;
+      mark((x + .5) / w, 1 - (y + .5) / h, pixel);
+      color[k] = pixel.r; color[k + 1] = pixel.g; color[k + 2] = pixel.b;
+      color[k + 3] = THREE.MathUtils.clamp(pixel.a, 0, 1) * 255;
+      roughness[k] = roughness[k + 1] = roughness[k + 2] = THREE.MathUtils.clamp(pixel.roughness, 0, 1) * 255;
+      roughness[k + 3] = 255;
+    }
+    contexts.forEach((ctx, i) => ctx.putImageData(images[i], 0, 0));
+  }
+  const result = { map: texture(canvases[0], THREE.SRGBColorSpace), roughnessMap: texture(canvases[1]) };
+  textureCache.set(cacheKey, result);
+  return result;
+}
+function tint(pixel, from, to, amount) {
+  pixel.r = from[0] + (to[0] - from[0]) * amount;
+  pixel.g = from[1] + (to[1] - from[1]) * amount;
+  pixel.b = from[2] + (to[2] - from[2]) * amount;
+}
+
+// Water climbs to one tide line. Damp timber stays glossy while the dried rim turns matte.
+export function createWaterStainSet({ mobile = false, seed = 2741 } = {}) {
+  return makeMarkSet('water', { mobile, seed, width: 1024, height: 512 }, random => {
+    const smooth = THREE.MathUtils.smoothstep;
+    const shore = layeredNoise(random, 7, 19, 53), body = layeredNoise(random, 5, 14, 41), damp = layeredNoise(random, 4, 11, 27);
+    return (u, v, pixel) => {
+      const ends = smooth(u, 0, .09) * (1 - smooth(u, .9, 1));
+      const level = (.60 + .28 * shore(u, .3)) * Math.sqrt(ends) + (shore(u, v) - .5) * .045;
+      const depth = level - v, inside = smooth(depth, 0, .012);
+      const rim = Math.exp(-(((depth - .012) / .013) ** 2));
+      const older = Math.exp(-(((depth - .13 - .07 * body(u, .7)) / .010) ** 2)) * .45;
+      const wet = smooth(damp(u, v), .43, .62) * smooth(depth, .10, .30);
+      const patch = body(u, v);
+      tint(pixel, [104, 70, 38], [58, 36, 18], Math.min(1, rim * .9 + older * .7 + wet * .45));
+      pixel.a = inside * (.24 + .22 * patch + .20 * wet) + rim * .50 * ends + older * .30 * ends;
+      pixel.roughness = .93 - wet * .60 + rim * .06;
+    };
+  });
+}
+
+// Suspected mould spreads as uneven colonies with a thin haze between them.
+export function createMouldSet({ mobile = false, seed = 8123 } = {}) {
+  return makeMarkSet('mould', { mobile, seed, width: 512, height: 384 }, random => {
+    const smooth = THREE.MathUtils.smoothstep, grain = layeredNoise(random, 11, 37, 97), spread = layeredNoise(random, 4, 9, 21);
+    const colonies = Array.from({ length: 30 }, () => {
+      const angle = random() * Math.PI * 2, reach = Math.sqrt(random()) * .40;
+      return { u: .5 + Math.cos(angle) * reach, v: .5 + Math.sin(angle) * reach * .86, radius: .025 + random() ** 2 * .085, dark: random() };
+    });
+    return (u, v, pixel) => {
+      const rough = grain(u, v);
+      let cover = 0, dark = .4;
+      for (const colony of colonies) {
+        const distance = Math.hypot(u - colony.u, (v - colony.v) * .75) / colony.radius;
+        if (distance > 1.7) continue;
+        const amount = smooth(1.05 - distance + (rough - .5) * 1.5, 0, .75);
+        if (amount > cover) { cover = amount; dark = colony.dark; }
+      }
+      const fade = 1 - smooth(Math.hypot((u - .5) / .48, (v - .5) / .46), .62, 1);
+      const haze = smooth(spread(u, v), .46, .74) * .20;
+      tint(pixel, [66, 84, 52], [22, 28, 24], THREE.MathUtils.clamp(dark * .6 + rough * .6, 0, 1));
+      pixel.a = fade * Math.max(haze, cover * (.42 + rough * .5));
+      pixel.roughness = .98;
+    };
+  });
+}
+
+// Light corrosion: islands with pitted dark centres and a thin orange bloom at the edges.
+export function createRustSet({ mobile = false, seed = 9311 } = {}) {
+  return makeMarkSet('rust', { mobile, seed, width: 512, height: 384 }, random => {
+    const smooth = THREE.MathUtils.smoothstep, islands = layeredNoise(random, 5, 13, 31), pits = layeredNoise(random, 29, 71);
+    return (u, v, pixel) => {
+      const fade = smooth(Math.min(u, 1 - u), 0, .16) * smooth(Math.min(v, 1 - v), 0, .18);
+      const field = islands(u, v) * (.72 + .28 * fade), core = smooth(field, .53, .66), pit = pits(u, v);
+      const bloom = smooth(field, .45, .56) * (.35 + .65 * pit);
+      tint(pixel, [188, 108, 52], [86, 41, 24], THREE.MathUtils.clamp(core * .75 + (pit - .5) * .9, 0, 1));
+      pixel.a = fade * Math.max(bloom * .46, core * (.66 + pit * .28));
+      pixel.roughness = .66 + core * .30;
+    };
+  });
+}
+
+// Floor paint with worn edges. Colour comes from the material.
+function createFloorPaintSet(mobile) {
+  const set = makeMarkSet('floor-paint', { mobile, seed: 1187, width: 512, height: 512 }, random => {
+    const wear = layeredNoise(random, 9, 23, 61, 127);
+    return (u, v, pixel) => {
+      const worn = wear(u, v);
+      pixel.r = pixel.g = pixel.b = 214 + worn * 41;
+      pixel.a = .84 * (1 - THREE.MathUtils.smoothstep(worn, .56, .74) * .75);
+      pixel.roughness = .52 + worn * .25;
+    };
+  });
+  for (const map of Object.values(set)) map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+  return set;
+}
+
 export function createBeveledBoxGeometry(w, h, d, bevel, compact = false) {
   const cut = Math.max(0, Math.min(bevel, w * .22, h * .22, d * .22));
   const key = [w, h, d, cut, compact].join(':');
@@ -500,7 +829,9 @@ export function createIndustrialIBL(renderer, scene, mobile) {
     [[5.3, 2.4, -1.2], [.1, 3.9, 4.7], '#e1e6eb', 1.2],
     [[0, 2.1, 6.7], [7.4, 3.4, .1], '#d5d4cf', .75],
     [[0, 2.4, -6.5], [7.2, 2.8, .1], '#dce1e4', .85],
-    ...[-3.3, 0, 3.3].map(x => [[x, 5.6, 0], [.55, .08, 9.5], '#f4f8ff', 4.5])
+    // Overhead bay lights in two broken runs, with one broad softbox between them.
+    ...[-3.4, 3.4].flatMap(x => [-3.1, 0, 3.1].map(z => [[x, 5.6, z], [.62, .08, 2.5], '#f4f8ff', 4.6])),
+    [[0, 5.7, 0], [2.6, .08, 6.4], '#f6f3ec', 2.0]
   ];
   for (const [position, size, color, intensity] of rig) {
     const material = new THREE.MeshBasicMaterial({
@@ -531,18 +862,21 @@ export function createIndustrialIBL(renderer, scene, mobile) {
 }
 
 export function createContactShadow(scene) {
-  const size = 128;
+  // The nine bearing blocks touch the floor. The deck above them only dims the light around them.
+  const size = 256;
   const canvas = makeCanvas(size);
   const ctx = canvas.getContext('2d');
   const img = ctx?.createImageData?.(size, size);
   if (img && img.data) {
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const u = Math.abs((x + .5) / size * 2 - 1), v = Math.abs((y + .5) / size * 2 - 1);
-      const dx = u - .51, dy = v - .48;
-      const distance = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - .13;
-      const contact = 1 - THREE.MathUtils.smoothstep(distance, -.07, .25);
-      const ambient = 1 - THREE.MathUtils.smoothstep(Math.hypot(u, v), .15, 1);
-      img.data[(y * size + x) * 4 + 3] = 255 * (.57 * contact + .24 * ambient);
+      const px = u * 2.3, pz = v * 1.8;
+      const outside = Math.hypot(Math.max(px - 1.34, 0), Math.max(pz - 1.02, 0));
+      const block = Math.min(...[0, 1.05].flatMap(cx => [0, .88].map(cz =>
+        Math.hypot(Math.max(Math.abs(px - cx) - .21, 0), Math.max(Math.abs(pz - cz) - .125, 0)))));
+      const ambient = .60 * Math.exp(-outside / .26), contact = .62 * Math.exp(-block / .075);
+      const fade = 1 - THREE.MathUtils.smoothstep(Math.max(u, v), .78, 1);
+      img.data[(y * size + x) * 4 + 3] = 255 * Math.min(.9, 1 - (1 - ambient) * (1 - contact)) * fade;
     }
     ctx.putImageData(img, 0, 0);
   }
@@ -550,6 +884,101 @@ export function createContactShadow(scene) {
     new THREE.MeshBasicMaterial({ map: texture(canvas), transparent: true, depthWrite: false }));
   shadow.position.y = -.012;
   shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = -1;
   scene.add(shadow);
   return shadow;
+}
+
+// Receiving bay: epoxy floor, painted safety zone and a dim hall in soft depth. The hall faces only
+// inward, so an orbiting camera outside the walls still sees the cargo. It never enters the cargo root.
+export function createInspectionBay(scene, mobile, anisotropy = 4) {
+  const bay = new THREE.Group(), detail = new THREE.Group();
+  bay.name = 'inspectionBay';
+  bay.add(detail);
+  scene.add(bay);
+
+  const span = 130, tile = 2.6, epoxy = createEpoxyPBRSet({ mobile, includeNormal: !mobile });
+  for (const map of Object.values(epoxy)) {
+    map.repeat.set(span / tile, span / tile);
+    map.anisotropy = anisotropy;
+  }
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(span, span), new THREE.MeshStandardMaterial({
+    ...epoxy, roughness: 1, metalness: 0, envMapIntensity: .82, normalScale: new THREE.Vector2(.35, .35)
+  }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -.025;
+  floor.receiveShadow = !mobile;
+  bay.add(floor);
+
+  // Safety zone: one amber boundary, with pale corner marks where the skid is set down.
+  const paint = createFloorPaintSet(mobile);
+  function markings(rects, color, opacity) {
+    const position = [], normal = [], uv = [];
+    for (const [x0, z0, x1, z1] of rects) for (const [x, z] of [[x0, z1], [x1, z1], [x1, z0], [x0, z1], [x1, z0], [x0, z0]]) {
+      position.push(x, -.018, z); normal.push(0, 1, 0); uv.push(x / 1.7, z / 1.7);
+    }
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, data, size] of [['position', position, 3], ['normal', normal, 3], ['uv', uv, 2]]) {
+      geometry.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+    }
+    const lines = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      ...paint, color, opacity, roughness: 1, envMapIntensity: .7, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1
+    }));
+    lines.receiveShadow = !mobile;
+    lines.renderOrder = -2;
+    bay.add(lines);
+  }
+  const X = 2.55, Z = 2.15, w = .09;
+  markings([[-X, Z - w, X, Z], [-X, -Z, X, -Z + w], [-X, -Z + w, -X + w, Z - w], [X - w, -Z + w, X, Z - w]], '#b98f35', .72);
+  markings([-1, 1].flatMap(sx => [-1, 1].flatMap(sz => {
+    const x = sx * 1.68, z = sz * 1.36, arm = .34, t = .045;
+    return [[Math.min(x, x - sx * arm), Math.min(z, z - sz * t), Math.max(x, x - sx * arm), Math.max(z, z - sz * t)],
+      [Math.min(x, x - sx * t), Math.min(z - sz * t, z - sz * arm), Math.max(x, x - sx * t), Math.max(z - sz * t, z - sz * arm)]];
+  })), '#8f9aa1', .5);
+
+  const D = 13, H = 7.4, shades = new Map();
+  const shade = color => { if (!shades.has(color)) shades.set(color, new THREE.Color(color)); return shades.get(color); };
+  const structure = { position: [], color: [] }, trim = { position: [], color: [] };
+  function panel(target, side, u0, u1, y0, y1, inset, low, high = low) {
+    const z = -D + inset, c = Math.cos(side * Math.PI / 2), s = Math.sin(side * Math.PI / 2);
+    for (const [u, y, color] of [[u0, y0, low], [u1, y0, low], [u1, y1, high], [u0, y0, low], [u1, y1, high], [u0, y1, high]]) {
+      const { r, g, b } = shade(color);
+      target.position.push(u * c + z * s, y - .025, z * c - u * s);
+      target.color.push(r, g, b);
+    }
+  }
+  for (let side = 0; side < 4; side++) {
+    panel(structure, side, -D, D, 0, H, 0, '#212d37', '#18232d');
+    panel(structure, side, -D, D, 0, 1.05, .02, '#1b262f');
+    // Two quiet dock doors on alternate walls give the hall a sense of scale.
+    if (side % 2 === 0) for (const u of [-4.875, 4.875]) {
+      panel(structure, side, u - 1.62, u + 1.62, 0, 3.9, .05, '#2c3943', '#26323c');
+      for (let i = 1; i < 13; i++) panel(trim, side, u - 1.55, u + 1.55, i * .3 - .012, i * .3 + .012, .07, '#202c36');
+    }
+    panel(structure, side, -D, D, 5.15, 5.55, .14, '#26323c');
+    for (let i = -3; i <= 2; i++) {
+      const u = i * 4.875 + (side % 2 === 0 ? 2.4375 : 0);
+      if (Math.abs(u) > D - .5) continue;
+      panel(structure, side, u - .24, u + .24, 0, H, .22, '#2d3a45', '#202c36');
+      panel(trim, side, u - .17, u + .17, .02, H, .24, '#233039', '#1c2832');
+      panel(trim, side, u - .24, u + .24, .02, .95, .26, '#4d4631');
+    }
+  }
+  for (const x of [-3.4, 3.4]) for (const z of [-7.5, -2.5, 2.5, 7.5]) {
+    const { r, g, b } = shade('#8fa0ab');
+    // Lamps face down and disappear from views above them.
+    for (const [px, pz] of [[-.3, -1.1], [.3, -1.1], [.3, 1.1], [-.3, -1.1], [.3, 1.1], [-.3, 1.1]]) {
+      structure.position.push(x + px, 6.7, z + pz);
+      structure.color.push(r, g, b);
+    }
+  }
+  const hall = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  for (const [data, parent] of [[structure, bay], [trim, detail]]) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(data.position, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(data.color, 3));
+    parent.add(new THREE.Mesh(geometry, hall));
+  }
+  return { bay, detail };
 }
