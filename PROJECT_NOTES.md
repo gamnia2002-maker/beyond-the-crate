@@ -6,7 +6,7 @@
 
 正式版本 v1.2 已上線（2026-12-16 臺北時間）。Gary 已核准雙語測驗及 POD 文案，夥計已核准合併與上線，`release/v1.2` 已合併至 `main`。上線前改採 Playwright 在 Chromium 與 WebKit（含 iPhone 390 × 844）測試通過作為發布條件，不另設預覽站。
 
-目前正式版本為 v1.4 Phase 1，已於 2026-12-23 臺北時間經夥計審閱及 Gary 核准後，由 `feature/v1.4-3d-realism-phase1` 透過 PR #1 合併至 `main` 上線。v1.3 已於 2026-12-17 臺北時間經夥計驗收及 Gary 核准後，由 `release/v1.3` 合併至 `main` 上線。
+目前正式版本為 v1.5，已於 2026-12-24 臺北時間經夥計審閱及 Gary 核准後，由 `feature/v1.5-immersive-cargo-inspection` 透過 PR #2 以合併提交 `130ab89e1428c5eadfe8994dde9796c1bed271de` 合併至 `main` 並上線。合併前完整多裝置 Playwright 回歸為 144 項通過、6 項依設計略過、0 項失敗。GitHub Pages 與 Cloudflare Pages 兩個線上網址均已確認提供 v1.5。前一正式版本 v1.4 Phase 1，已於 2026-12-23 臺北時間經夥計審閱及 Gary 核准後，由 `feature/v1.4-3d-realism-phase1` 透過 PR #1 合併至 `main` 上線。v1.3 已於 2026-12-17 臺北時間經夥計驗收及 Gary 核准後，由 `release/v1.3` 合併至 `main` 上線。
 
 Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（含快取輸入共 1,043,965）。Claude Code 0%。執行到 10 萬 token 檢查點時停止，等待夥計評估。
 
@@ -15,9 +15,10 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 已修問題：375 × 667 英文版副標題第二行與右上語言切換鈕重疊（由夥計於 `549fc68` 直接以 CSS 修正並重測通過，未額外消耗 Codex token）。
 
 - [正式網站](https://gamnia2002-maker.github.io/beyond-the-crate/)
+- [正式網站（Cloudflare Pages）](https://beyondthecrate.pages.dev)
 - [程式碼儲存庫](https://github.com/gamnia2002-maker/beyond-the-crate)
 
-## v1.5 Round 2（已提交為 `f7eb882`，完整回歸已通過，待審閱）
+## v1.5 Round 2（已提交為 `f7eb882`，已於 2026-12-24 經 PR #2 合併並上線）
 
 分支 `feature/v1.5-immersive-cargo-inspection`，以 Round 1 的 `9799d73` 為基礎。沒有新增 Service Worker（保留給 v1.6）、外部資源、CDN 或 GLB。31 個熱點的座標、七層順序、測驗、POD、13 項清單與檢查紀錄的內容均未更動。
 
@@ -60,6 +61,8 @@ Codex 用量：gpt-6.2-sol（medium）一次執行，非快取 token 104,547（�
 - 略過的 6 項皆為依裝置條件設計的略過：桌機兩個專案略過觸控目標尺寸測試與小螢幕測試，390 手機兩個專案略過小螢幕測試。
 - 尚未驗證：`qa/verify-v11.mjs`、實機觸控與實機影格時間。
 - `assets/photo-guides/` 的四張圖卡仍為舊版場景。
+- 合併與上線（2026-12-24 臺北時間）：Gary 核准後，PR #2 以合併提交 `130ab89e1428c5eadfe8994dde9796c1bed271de` 合併至 `main`。GitHub Pages 部署 run `51465923196` 完成且結果為 success。
+- 線上複查：GitHub Pages（https://gamnia2002-maker.github.io/beyond-the-crate/）與 Cloudflare Pages（https://beyondthecrate.pages.dev）的 `index.html`、`js/scene.js`、`js/realism-utils.js`、`main.js`、`style.css`、`js/i18n.js` 及 `data/hotspots.json` 均與本機 `main` 的內容雜湊一致。兩個網址在桌機 1280 × 800（Chromium）與 iPhone 390 × 844（WebKit）皆回傳 HTTP 200，主控台錯誤、頁面錯誤、WebGL 錯誤與失敗的網路請求皆為 0。第一層外箱顯示 13 個熱點，含外貼的 B01、B02、B03，切換至第二層後三者隱藏，再回第一層正常。畫質選單可在三檔間切換並保存設定，中英文標籤正確。iPhone 390 × 844 的 `scrollWidth` 與 `clientWidth` 皆為 390，上一層／下一層位於右下區域，尺寸 60 × 48 px。
 
 ## v1.5 Round 1（已提交為 `9799d73`）
 
