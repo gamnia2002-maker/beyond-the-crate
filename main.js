@@ -28,14 +28,27 @@ const vec = a => new THREE.Vector3(...a);
 const smallDamageIds=new Set(['A01','A02','A09','B01','B02','B03','B05','C01','F04','F06','G05','E04']);
 const ease = t => t < .5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
 const state = {stage:1,selected:null,damaged:{},xray:false,all:false,intro:false,closed:false,scenario:-1,playing:false,modal:null};
-const scene = new THREE.Scene();scene.background = new THREE.Color('#18232d');scene.fog = new THREE.Fog('#18232d',16,45);
+const scene = new THREE.Scene();scene.background = new THREE.Color('#18232d');scene.fog = new THREE.Fog('#18232d',14,38);
 const camera = new THREE.PerspectiveCamera(mobile?43:39,innerWidth/innerHeight,.08,100);
 let renderer,world,hotspots,hotspotsEn,byId,markers=[],cameraTween=null,layerTween=null,introStart=0,frame=0,autoTime=0;
 const clock = new THREE.Clock();
 let quiz, pod, quizData, evidence, report, compactDisclaimer, activeTool = null;
+// A tier only sets the pixel ratio cap, shadow resolution, hall trim and debris count.
+const qualityTiers = {
+  auto: { pixelRatioCap: phone ? 1.5 : 2, shadowMapSize: 1024, detail: true, particles: phone ? 16 : 28 },
+  high: { pixelRatioCap: phone ? 2 : 2.5, shadowMapSize: 2048, detail: true, particles: 36 },
+  smooth: { pixelRatioCap: 1, shadowMapSize: 512, detail: false, particles: 0 }
+};
+let quality = 'auto', autoCap = qualityTiers.auto.pixelRatioCap, slowFrames = 0;
+try {
+  const stored = localStorage.getItem('btc-quality');
+  if (Object.hasOwn(qualityTiers, stored)) quality = stored;
+} catch { /* Storage may be unavailable. */ }
+const pixelRatioCap = () => quality === 'auto' ? autoCap : qualityTiers[quality].pixelRatioCap;
+const pixelRatio = () => Math.min(devicePixelRatio, pixelRatioCap());
 try {
   renderer = new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(pixelRatio());renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
   renderer.shadowMap.enabled=!phone;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   $('viewport').appendChild(renderer.domElement);
@@ -44,6 +57,8 @@ try {
 }
 const controls = new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=!phone;controls.minDistance=2.0;controls.maxDistance=mobile?24:16;controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI/2-.065;controls.target.set(0,1.25,0);
+// A thumb sweeps further than a mouse, so the same gesture turns the cargo less on touch screens.
+if(phone)controls.rotateSpeed=.72;
 let controlsChanged = false;
 controls.addEventListener('change', () => { controlsChanged = true; });
 controls.addEventListener('start',()=>{cameraTween=null;if(state.intro)skipIntro();});
@@ -77,6 +92,17 @@ function visibleBounds(object,bounds=new THREE.Box3()) {
   if(!object.visible)return bounds;
   if(object.isMesh){object.geometry.computeBoundingBox();bounds.union(object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld));}
   for(const child of object.children)visibleBounds(child,bounds);
+  return bounds;
+}
+// Frame the scene as it will stand after the current transition, not the layers still in motion.
+function settledBounds() {
+  if(!layerTween)return visibleBounds(world.root);
+  const {moves}=layerTween;
+  for(const {name,to} of moves){world.setRemoval(name,0);world.layers[name].visible=to===0;}
+  scene.updateMatrixWorld(true);
+  const bounds=visibleBounds(world.root);
+  for(const {name,to,done} of moves){world.setRemoval(name,done?0:removed[name]);world.layers[name].visible=!(done&&to===1);}
+  scene.updateMatrixWorld(true);
   return bounds;
 }
 function fittingDistance(bounds,target,direction,region) {
@@ -115,8 +141,9 @@ function moveCamera(view,instant=false,delta=new THREE.Vector3()) {
   let target=vec(view.target).add(delta),position=vec(view.position).add(delta);
   const direction=position.clone().sub(target).normalize(),region=frameRegion();
   if(state.scenario>=0||(!state.selected&&mobile)){
-    const bounds=visibleBounds(world.root);
-    if(state.scenario>=0)visibleBounds(world.scenarioGroup,bounds);
+    const bounds=settledBounds();
+    // The first tine position is always included, so all script steps share one framing.
+    if(state.scenario>=0)visibleBounds(world.scenarioGroup,bounds).expandByPoint(new THREE.Vector3(-3.34,1.12,.34));
     target=bounds.getCenter(new THREE.Vector3());
     position=target.clone().addScaledVector(direction,fittingDistance(bounds,target,direction,region));
   }else if(state.selected){
@@ -138,23 +165,50 @@ function moveCamera(view,instant=false,delta=new THREE.Vector3()) {
   if(instant||reduced){cameraTween=null;const damping=controls.enableDamping;controls.enableDamping=false;controls.update();camera.position.copy(position);controls.target.copy(target);controls.update();controls.enableDamping=damping;render();}
   else cameraTween={from:camera.position.clone(),to:position,targetFrom:controls.target.clone(),targetTo:target,start:performance.now(),duration:950};
 }
-function poses(stage,closed=false) {
-  const visible={base:true,equipment:true,accessory:true,inner:stage<=6,moisture:stage<=5,foil:stage<=4,outerPE:stage<=4,cushioning:stage<=3,bracing:stage<=3,monitors:stage<=2,crate:stage===1,straps:stage===1,tarp:stage===1};
-  return Object.fromEntries(Object.keys(world.layers).map(name=>[name,{visible:visible[name],position:new THREE.Vector3(name==='equipment'&&state.damaged.C05!==false?.035:0,0,0),scale:new THREE.Vector3(1,1,1)}]).map(([name,p])=>{
-    return [name,p];
-  }));
+// How far each layer has left the scene: 0 is packed, 1 is gone. Values in between can be reversed.
+const removed={};
+function layerVisibility(stage) {
+  return {base:true,equipment:true,accessory:true,inner:stage<=6,moisture:stage<=5,foil:stage<=4,outerPE:stage<=4,cushioning:stage<=3,bracing:stage<=3,monitors:stage<=2,crate:stage===1,straps:stage===1,tarp:stage===1};
 }
 function applyPoses(stage,instant=false,closed=false) {
-  const to=poses(stage,closed);world.setTarpPose(closed);
-  if(instant||reduced){layerTween=null;for(const [name,p] of Object.entries(to)){const g=world.layers[name];g.position.copy(p.position);g.scale.copy(p.scale);g.visible=p.visible;}world.updateHighlight();return;}
-  const from={};
-  for(const [name,p] of Object.entries(to)){
-    const g=world.layers[name];from[name]={position:g.position.clone(),scale:g.scale.clone(),wasVisible:g.visible};
-    if(!g.visible&&p.visible){g.position.copy(p.position).add(new THREE.Vector3(name==='crate'?1:0,.7,0));from[name].position.copy(g.position);}
-    if(g.visible&&!p.visible)p.position.add(new THREE.Vector3(name==='crate'?2:0,name==='tarp'?2:1.4,name==='straps'?-1:0));
-    g.visible=g.visible||p.visible;
+  const visible=layerVisibility(stage);
+  world.setTarpPose(closed);world.layers.equipment.position.x=state.damaged.C05!==false?.035:0;
+  if(instant||reduced){
+    layerTween=null;
+    for(const [name,shown] of Object.entries(visible)){removed[name]=shown?0:1;world.setRemoval(name,0);world.layers[name].visible=shown;}
+    world.updateHighlight();return;
   }
-  layerTween={from,to,start:performance.now(),duration:650};
+  const changes=[];
+  world.unpackOrder.forEach((group,index)=>{
+    const end=Math.max(...Object.values(group).map(([delay,duration])=>delay+duration));
+    for(const [name,[delay,duration]] of Object.entries(group)){
+      const from=removed[name]??0,to=visible[name]?0:1;
+      if(from!==to)changes.push({name,index,from,to,delay,duration,end,done:false});
+    }
+  });
+  if(!changes.length){layerTween=null;return;}
+  const first=Math.min(...changes.map(c=>c.index)),last=Math.max(...changes.map(c=>c.index));
+  // Layers leave from the outside inward and return in the opposite order, slightly faster.
+  const moves=changes.map(c=>{
+    const leaving=c.to===1,share=Math.max(.2,Math.abs(c.to-c.from));
+    return {...c,
+      delay:leaving?(c.index-first)*.3+c.delay*share:(last-c.index)*.24+(c.end-c.delay-c.duration)*.8*share,
+      duration:c.duration*share*(leaving?1:.8)};
+  });
+  for(const {name,from} of moves){world.setRemoval(name,from);world.layers[name].visible=true;}
+  layerTween={moves,start:performance.now()};
+}
+function stepLayers(now) {
+  const elapsed=(now-layerTween.start)/1000;
+  for(const move of layerTween.moves){
+    if(move.done)continue;
+    const t=THREE.MathUtils.clamp((elapsed-move.delay)/move.duration,0,1),{name,from,to}=move;
+    removed[name]=THREE.MathUtils.lerp(from,to,t);
+    if(t<1){world.setRemoval(name,removed[name]);continue;}
+    // A hidden layer goes back to its packed pose, so hotspot anchors keep their coordinates.
+    removed[name]=to;move.done=true;world.setRemoval(name,0);world.layers[name].visible=to===0;
+  }
+  if(layerTween.moves.every(move=>move.done))layerTween=null;
 }
 function updateStageUI() {
   updateStageText();
@@ -218,7 +272,7 @@ function updateModalText() {
 }
 // No navigation, panel rebuilding, world setters or camera changes on language switching.
 function setLang(lang) {
-  if(!setLanguage(lang))return getLang();
+  if(lang===getLang()||!setLanguage(lang))return getLang();
   stageNames.splice(0,stageNames.length,...t('stageNames'));
   descriptions.splice(0,descriptions.length,...t('descriptions'));
   if(world){
@@ -231,7 +285,8 @@ function setLang(lang) {
 }
 window.__app={setLang,getLang};
 
-function endIntro(){if(world?.cratePanels)for(const g of Object.values(world.cratePanels)){g.position.copy(g.userData.home);g.rotation.set(0,0,0);}state.intro=false;introStart=0;document.body.classList.remove('intro');$('intro-controls').hidden=true;controls.autoRotate=false;world.root.rotation.y=0;}
+const introLayers=['tarp','straps','crate'];
+function endIntro(){if(state.intro)for(const name of introLayers)world.setRemoval(name,0);state.intro=false;introStart=0;document.body.classList.remove('intro');$('intro-controls').hidden=true;controls.autoRotate=false;world.root.rotation.y=0;}
 function skipIntro(){endIntro();setStage(1,true);}
 function setStage(n,instant=true) {
   n=THREE.MathUtils.clamp(Math.round(Number(n)||1),1,7);if(!world)return;
@@ -245,6 +300,7 @@ function pointFor(h) {
 }
 function openHotspot(id,instant=true) {
   const h=byId[id];if(!h)return;showModal(null);if(state.scenario>=0)exitScenario(false);endIntro();
+  if(layerTween)applyPoses(state.stage,true,state.closed);
   if(state.stage!==h.stage||state.closed){state.stage=h.stage;state.closed=false;applyPoses(h.stage,true);updateStageUI();}
   state.selected=id;world.select(id);$('info-panel').hidden=false;$('info-panel').classList.remove('collapsed');document.body.classList.add('panel-open');
   $('hotspot-id').textContent=`${id} ・ ${String(hotspots.indexOf(h)+1).padStart(2,'0')}`;$('hotspot-title').textContent=hotspotTitle(h);$('hotspot-english').textContent=h.titleEn;
@@ -269,8 +325,74 @@ function openHotspot(id,instant=true) {
   h.related.forEach(other=>{const item=byId[other];if(!item)return;const b=document.createElement('button');b.dataset.hotspot=item.id;b.textContent=`${item.id} ${hotspotTitle(item)}`;b.addEventListener('click',()=>openHotspot(other,false));$('related-hotspots').lastElementChild.appendChild(b);});
   applyStaticText($('info-panel'));updateHotspotText();$('panel-scroll').scrollTop=0;scene.updateMatrixWorld(true);const delta=pointFor(h).sub(vec(h.position));moveCamera(h.camera,instant,delta);updateMarkers();render();
 }
+// The exterior indicators also open from the model itself, not only from their markers.
+const indicatorIds=['B01','B02','B03'],raycaster=new THREE.Raycaster();
+let pressedAt=null;
+function pickIndicator(event) {
+  if(!world||!pressedAt||state.stage!==1||state.closed||state.intro||state.scenario>=0)return;
+  if(Math.hypot(event.clientX-pressedAt[0],event.clientY-pressedAt[1])>6)return;
+  scene.updateMatrixWorld(true);
+  raycaster.setFromCamera(new THREE.Vector2(event.clientX/innerWidth*2-1,1-event.clientY/innerHeight*2),camera);
+  const shown=object=>{for(let o=object;o;o=o.parent)if(!o.visible)return false;return true;};
+  const {crate,straps,tarp}=world.layers;
+  const hit=raycaster.intersectObjects([crate,straps,tarp],true).find(({object})=>shown(object));
+  for(let o=hit?.object;o;o=o.parent){
+    const id=indicatorIds.find(id=>world.variants[id].host===o);
+    if(id){openHotspot(id,false);return;}
+  }
+}
+renderer.domElement.addEventListener('pointerdown',event=>{pressedAt=[event.clientX,event.clientY];});
+renderer.domElement.addEventListener('click',pickIndicator);
 function updateStateToggle(){const damaged=state.damaged[state.selected]!==false;$('normal-state').setAttribute('aria-pressed',String(!damaged));$('damaged-state').setAttribute('aria-pressed',String(damaged));$('severity').textContent=t(damaged?'exception':'normalExample');}
-function setDamaged(id,value){if(!byId[id])return;state.damaged[id]=Boolean(value);world.setDamage(id,Boolean(value));if(state.selected===id)updateStateToggle();render();}
+function setDamaged(id,value){
+  if(!byId[id])return;
+  const changed=state.damaged[id]!==Boolean(value);
+  state.damaged[id]=Boolean(value);world.setDamage(id,Boolean(value));if(state.selected===id)updateStateToggle();
+  // Film, foil and foam give a short elastic answer while the two conditions are compared.
+  if(changed&&!reduced&&state.scenario<0&&world.responseOf[id])response={kind:world.responseOf[id],start:performance.now()};
+  render();
+}
+let response=null,impact=null;
+function stepResponse(now){
+  const t=(now-response.start)/1000;
+  if(t>=1){world.setResponse(null,0);response=null;}
+  else world.setResponse(response.kind,Math.exp(-4.5*t)*Math.cos(16*t)*(1-t));
+}
+// The tine gathers speed, touches the next layer, then the whole load rocks and settles.
+const impactTravel=.62;
+function strike(step){impact.struck=true;world.setDamage(chain[step-1],true);world.select(chain[step-1]);}
+function finishImpact(){
+  if(!impact)return;
+  if(!impact.struck)strike(impact.step);
+  world.tine.position.x=impact.to;world.setImpact(impact.step,null);impact=null;
+}
+function stepImpact(now){
+  const t=(now-impact.start)/1000;
+  world.tine.position.x=THREE.MathUtils.lerp(impact.from,impact.to,Math.min(1,t/impactTravel)**2.2);
+  if(t<impactTravel)return;
+  if(!impact.struck)strike(impact.step);
+  if(t>impactTravel+1.6)finishImpact();else world.setImpact(impact.step,t-impactTravel);
+}
+function applyQuality(){
+  renderer.setPixelRatio(pixelRatio());
+  if(world){world.setQuality(qualityTiers[quality]);render();}
+}
+function setQuality(tier){
+  if(!Object.hasOwn(qualityTiers,tier))return quality;
+  quality=tier;autoCap=qualityTiers.auto.pixelRatioCap;slowFrames=0;$('quality-select').value=tier;
+  try{localStorage.setItem('btc-quality',tier);}catch{/* Storage may be unavailable. */}
+  applyQuality();
+  return quality;
+}
+const qualityState=()=>({tier:quality,tiers:Object.keys(qualityTiers),pixelRatioCap:pixelRatioCap(),pixelRatio:pixelRatio(),
+  shadowMapSize:qualityTiers[quality].shadowMapSize,detail:qualityTiers[quality].detail,particles:qualityTiers[quality].particles});
+// Auto lowers only the pixel ratio, one notch at a time, when moving frames stay slow.
+function watchFrameTime(seconds){
+  if(quality!=='auto'||reduced||seconds>.25)return;
+  slowFrames=seconds>.042?slowFrames+1:Math.max(0,slowFrames-1);
+  if(slowFrames<16||autoCap<=1)return;
+  slowFrames=0;autoCap=Math.max(1,Math.min(autoCap,devicePixelRatio)-.25);applyQuality();
+}
 function closePanel(reset=true){if(!world)return;const was=state.selected;state.selected=null;$('info-panel').hidden=true;document.body.classList.remove('panel-open');world.select(null);cameraOffset();if(reset&&was)moveCamera(defaults[state.stage-1],false);render();}
 function setXray(value){state.xray=Boolean(value);world.setXray(state.xray);$('xray-button').setAttribute('aria-pressed',String(state.xray));render();}
 
@@ -294,15 +416,23 @@ let beforeScenario=null;
 function setScenario(step) {
   step=Math.max(-1,Math.min(5,Math.round(step)));
   if(step<0){exitScenario();return;}
-  if(state.scenario<0){beforeScenario={stage:state.stage,xray:state.xray,closed:state.closed};endIntro();closePanel(false);showModal(null);}
+  finishImpact();
+  const previous=state.scenario,entering=previous<0,tineFrom=world.tine.position.x;
+  if(entering){beforeScenario={stage:state.stage,xray:state.xray,closed:state.closed};endIntro();closePanel(false);showModal(null);}
+  const approaching=!reduced&&!entering&&step===previous+1;
   state.scenario=step;state.closed=false;state.playing=false;autoTime=0;document.body.classList.add('scenario');$('scenario-panel').hidden=false;
   layerTween=null;applyPoses(1,true,false);world.layers.tarp.visible=false;world.layers.straps.visible=false;world.layers.monitors.visible=false;
-  chain.forEach(id=>setDamaged(id,true));setXray(true);world.setScenario(step);world.select(step?chain[step-1]:null);
+  // The script shows each recorded condition from the step that explains it. The next one appears on contact.
+  const shown=approaching?step-1:step;
+  chain.forEach((id,i)=>{state.damaged[id]=true;world.setDamage(id,i<shown);});
+  setXray(true);world.setScenario(step);world.select(shown===step&&step?chain[step-1]:null);
   updateScenarioText();$('scenario-prev').disabled=step===0;$('scenario-next').disabled=step===5;$('scenario-play').textContent=t('play');$('scenario-play').setAttribute('aria-pressed','false');
   $('scenario-chain').replaceChildren();chain.forEach((id,i)=>{if(i){const a=document.createElement('i');a.textContent='›';$('scenario-chain').appendChild(a);}const s=document.createElement('span');s.classList.toggle('lit',i<step);s.textContent=id;$('scenario-chain').appendChild(s);});
-  moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);updateMarkers();render();
+  moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},entering);
+  if(approaching){impact={step,from:tineFrom,to:world.tineStops[step],start:performance.now(),struck:false};world.tine.position.x=tineFrom;}
+  render();
 }
-function exitScenario(restore=true){if(state.scenario<0)return;state.scenario=-1;state.playing=false;document.body.classList.remove('scenario');$('scenario-panel').hidden=true;world.setScenario(-1);world.select(null);setXray(beforeScenario?.xray||false);if(restore){state.stage=beforeScenario?.stage||1;state.closed=beforeScenario?.closed||false;applyPoses(state.stage,true,state.closed);updateStageUI();if(state.closed)closedUI();moveCamera(defaults[state.stage-1],true);}cameraOffset();updateMarkers();render();}
+function exitScenario(restore=true){if(state.scenario<0)return;finishImpact();state.scenario=-1;state.playing=false;chain.forEach(id=>world.setDamage(id,true));document.body.classList.remove('scenario');$('scenario-panel').hidden=true;world.setScenario(-1);world.select(null);setXray(beforeScenario?.xray||false);if(restore){state.stage=beforeScenario?.stage||1;state.closed=beforeScenario?.closed||false;applyPoses(state.stage,true,state.closed);updateStageUI();if(state.closed)closedUI();moveCamera(defaults[state.stage-1],true);}else applyPoses(state.stage,true,state.closed);cameraOffset();render();}
 
 function updateMarkers() {
   if(!world)return;scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
@@ -332,24 +462,32 @@ function updateMarkers() {
     const occluded=state.scenario<0&&facing.dot(camera.position.clone().sub(p.world))<-.15;button.classList.toggle('occluded',occluded);button.style.zIndex=state.selected===h.id||current?'5':occluded?'2':'3';
   });
 }
-function render(){if(!world||!renderer)return;world.setScreenContext(state.stage,state.all,state.selected);world.updateHighlight();updateMarkers();renderer.render(scene,camera);}
+// State and markers update at once. The WebGL draw waits for the next frame, so several calls in one
+// action (stage, selection, camera, language) cost a single draw.
+let drawPending=false;
+function render(){if(!world||!renderer)return;world.setScreenContext(state.stage,state.all,state.selected);world.updateHighlight();updateMarkers();drawPending=true;}
+function draw(){drawPending=false;renderer.render(scene,camera);}
 function tick() {
-  requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.05),now=performance.now();frame++;
-  const animating = cameraTween || layerTween || state.intro || state.playing;
+  requestAnimationFrame(tick);const passed=clock.getDelta(),dt=Math.min(passed,.05),now=performance.now();frame++;
+  const animating = cameraTween || layerTween || state.intro || state.playing || response || impact;
+  if(animating)watchFrameTime(passed);
   if(cameraTween){const t=Math.min(1,(now-cameraTween.start)/cameraTween.duration),e=ease(t);camera.position.lerpVectors(cameraTween.from,cameraTween.to,e);controls.target.lerpVectors(cameraTween.targetFrom,cameraTween.targetTo,e);if(t===1)cameraTween=null;}
-  if(layerTween){const t=Math.min(1,(now-layerTween.start)/layerTween.duration),e=ease(t);for(const [name,p] of Object.entries(layerTween.to)){const g=world.layers[name],from=layerTween.from[name];g.position.lerpVectors(from.position,p.position,e);g.scale.lerpVectors(from.scale,p.scale,e);if(t===1)g.visible=p.visible;}if(t===1)layerTween=null;}
+  if(layerTween)stepLayers(now);
+  if(response)stepResponse(now);
+  if(impact)stepImpact(now);
   if(state.intro){const elapsed=(now-introStart)/1000;
     if(elapsed<4){if(!reduced)controls.autoRotate=true;controls.autoRotateSpeed=.65;}
-    else{controls.autoRotate=false;const t=ease(Math.min(1,(elapsed-4)/4.5));world.layers.tarp.position.set(t*.5,t*3,-t*3);world.layers.straps.position.y=t*3.3;world.layers.crate.position.y=0;
-      // Individual wall panels peel outward after the lid begins lifting.
-      for(const [name,g] of Object.entries(world.cratePanels)){g.position.copy(g.userData.home);if(name==='top'){g.position.y+=t*2.4;g.position.z-=t;}else{const direction=new THREE.Vector3(g.position.x,0,g.position.z).normalize();g.position.addScaledVector(direction,t*2.3);g.rotation.x=t*(name==='front'?1.5:name==='back'?-1.5:0);g.rotation.z=t*(name==='left'?1.5:name==='right'?-1.5:0);}}
+    else{controls.autoRotate=false;const t=Math.min(1,(elapsed-4)/4.6);
+      // The opening uses the same unpacking motion as the layer controls, at a slower pace.
+      [[0,.48],[.18,.44],[.3,1]].forEach(([from,to],i)=>world.setRemoval(introLayers[i],(t-from)/(to-from)));
       if(t===1)skipIntro();
     }
   }
-  if(state.playing&&state.scenario>=0){autoTime+=dt;if(state.scenario===0)world.tine.position.x=THREE.MathUtils.lerp(-2.55,-1.52,Math.min(1,autoTime/2));if(autoTime>3.8){const next=state.scenario<5?state.scenario+1:0;setScenario(next);state.playing=true;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}}
+  if(state.playing&&state.scenario>=0){autoTime+=dt;if(state.scenario===0)world.tine.position.x=world.tineStops[0]+.30*ease(Math.min(1,autoTime/2.4));if(autoTime>3.8){const next=state.scenario<5?state.scenario+1:0;setScenario(next);state.playing=true;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}}
   controls.update();
   if (controlsChanged || animating) render();
   controlsChanged = false;
+  if (drawPending) draw();
 }
 function showTool(kind, open) {
   if (open) compactDisclaimer.close();
@@ -378,6 +516,7 @@ function bindUI(){
   $('all-hotspots').addEventListener('change',e=>{state.all=e.target.checked;render();});$('list-button').addEventListener('click',()=>showModal('list'));$('guide-button').addEventListener('click',()=>showModal('guide'));$('close-modal').addEventListener('click',()=>showModal(null));$('modal').addEventListener('click',e=>{if(e.target===$('modal'))showModal(null);});
   $('xray-button').addEventListener('click',()=>{if(state.intro)skipIntro();setXray(!state.xray);});$('close-panel').addEventListener('click',()=>closePanel());
   $('normal-state').addEventListener('click',()=>setDamaged(state.selected,false));$('damaged-state').addEventListener('click',()=>setDamaged(state.selected,true));
+  $('quality-select').value=quality;$('quality-select').addEventListener('change',event=>setQuality(event.target.value));
   $('collapse-panel').addEventListener('click',()=>{$('info-panel').classList.toggle('collapsed');cameraOffset();render();});
   $('scenario-button').addEventListener('click',()=>{setScenario(0);if(!reduced){state.playing=true;autoTime=0;$('scenario-play').textContent=t('pause');$('scenario-play').setAttribute('aria-pressed','true');}});$('exit-scenario').addEventListener('click',()=>exitScenario());$('scenario-prev').addEventListener('click',()=>setScenario(state.scenario-1));$('scenario-next').addEventListener('click',()=>setScenario(state.scenario+1));$('scenario-play').addEventListener('click',()=>{state.playing=!state.playing;autoTime=0;$('scenario-play').textContent=t(state.playing?'pause':'play');$('scenario-play').setAttribute('aria-pressed',String(state.playing));});
   for (const kind of ['quiz', 'pod', 'evidence', 'report']) {
@@ -394,7 +533,7 @@ function bindUI(){
   // Keyboard focus stays inside the modal; all model controls remain available after closing it.
   $('modal').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const buttons=[...$('modal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
 }
-window.addEventListener('resize',()=>{mobile=matchMedia('(max-width: 700px)').matches;camera.aspect=innerWidth/innerHeight;camera.fov=mobile?43:39;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,phone?1.5:2));controls.enablePan=!phone;if(world){if(state.scenario>=0)moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);else{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],true,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());}}});
+window.addEventListener('resize',()=>{mobile=matchMedia('(max-width: 700px)').matches;camera.aspect=innerWidth/innerHeight;camera.fov=mobile?43:39;renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());controls.enablePan=!phone;if(world){if(state.scenario>=0)moveCamera({position:[-.92,3.0,8.0],target:[-.92,1.25,.25]},true);else{const h=byId[state.selected];moveCamera(h?h.camera:defaults[state.stage-1],true,h?pointFor(h).sub(vec(h.position)):new THREE.Vector3());}}});
 async function start(){
   const responses = await Promise.all(['hotspots', 'hotspots.en', 'quiz', 'pod', 'evidence'].map(name => fetch(`./data/${name}.json`)));
   if (responses.some(response => !response.ok)) throw new Error(t('dataError'));
@@ -410,16 +549,17 @@ async function start(){
   compactDisclaimer = createCompactDisclaimer(evidenceData.ui);
   world=buildWorld(scene,renderer,phone,hotspots);hotspots.forEach((h,i)=>{state.damaged[h.id]=true;const button=document.createElement('button');button.className='marker';button.setAttribute('data-id',h.id);button.setAttribute('aria-label',`${i+1} ${h.id} ${hotspotTitle(h)}`);const span=document.createElement('span');span.textContent=i+1;button.appendChild(span);button.addEventListener('click',()=>openHotspot(h.id,false));$('marker-layer').appendChild(button);markers.push({h,button});});
   for(const id of chain){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.id=`scenario-leader-${id}`;$('scenario-leaders').appendChild(path);}
-  bindUI();showClosed();
+  world.setQuality(qualityTiers[quality]);bindUI();showClosed();
   window.__app={setLang,getLang,skipIntro,showClosed,setStage:n=>setStage(n,true),openHotspot:id=>openHotspot(id,true),closePanel:()=>closePanel(false),setDamaged,setXray,scenario:setScenario,showList:bool=>showModal(bool?'list':null),showGuide:bool=>showModal(bool?'guide':null),
     showQuiz:bool=>showTool('quiz',bool),showPod:bool=>showTool('pod',bool),quizState:quiz.state,podState:pod.state,
     showEvidence,showReport,evidenceState:evidence.state,reportText:report.text,setEvidenceStatus:evidence.setStatus,
+    setQuality,qualityState,
     setCamera(position,target){
       cameraTween=null;camera.clearViewOffset();camera.updateProjectionMatrix();
       controls.autoRotate=false;controls.minDistance=.35;
-      camera.position.copy(vec(position));controls.target.copy(vec(target));controls.update();render();
+      camera.position.copy(vec(position));controls.target.copy(vec(target));controls.update();render();draw();
     }};
-  renderer.render(scene,camera);window.__ready=true;$('loading').classList.add('dismissed');
+  draw();window.__ready=true;$('loading').classList.add('dismissed');
   if(reduced)skipIntro();else{state.intro=true;introStart=performance.now();}
   requestAnimationFrame(tick);
 }

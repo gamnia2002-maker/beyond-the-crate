@@ -57,6 +57,24 @@ test('intro, stages, scene controls, hotspots and incident scenario', async ({ p
   await expect(page.locator('#modal')).toBeHidden();
 });
 
+test('exterior indicators belong to the closed crate and leave with it', async ({ page }) => {
+  await openSite(page);
+  const marker = id => page.locator(`.marker[data-id="${id}"]`);
+  const current = stage => page.locator('.stage-step').nth(stage - 1);
+  for (const id of ['B01', 'B02', 'B03']) {
+    expect(hotspots.find(h => h.id === id).stage).toBe(1);
+    await page.evaluate(() => window.__app.setStage(1));
+    await expect(marker(id)).toBeVisible();
+    await page.evaluate(() => window.__app.setStage(2));
+    await expect(marker(id)).toBeHidden();
+    await page.evaluate(id => window.__app.openHotspot(id), id);
+    await expect(current(1)).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('#hotspot-title')).toHaveText(hotspots.find(h => h.id === id).titleZh);
+  }
+  expect(hotspots.find(h => h.id === 'B05').stage).toBe(2);
+  expect(hotspots.find(h => h.id === 'E04').stage).toBe(5);
+});
+
 test('live language switch preserves hotspot state and URL takes priority over storage', async ({ page }) => {
   await openSite(page);
   await page.evaluate(() => window.__app.openHotspot('E04'));
